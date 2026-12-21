@@ -1,0 +1,4 @@
+purchase_id_hash,shaastra_id_hash,paid,paymentState,combo,totalAmount,createdAt,updatedAt
+hash_pur_1,hash_user_1,t,SUCCESS,2_WORKSHOPS,1331,2026-12-10T10:00:00+05:30,2026-12-10T10:05:00+05:30
+hash_pur_2,hash_user_1,f,PENDING,SINGLE,666,2026-12-15T12:00:00+05:30,2026-12-15T12:00:00+05:30
+hash_pur_3,hash_user_2,f,CANCELLED,SINGLE,666,2026-12-16T09:00:00+05:30,2026-12-16T09:01:00+05:30

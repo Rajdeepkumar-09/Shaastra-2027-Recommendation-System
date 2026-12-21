@@ -1,0 +1,3 @@
+shaastra_id_hash,paid,paymentState,accommodationDates,createdAt
+hash_user_1,t,SUCCESS,"2027-01-02, 2027-01-03",2026-12-08T14:00:00+05:30
+hash_user_2,f,PENDING,"2027-01-04, 2027-01-05",2026-12-14T14:00:00+05:30

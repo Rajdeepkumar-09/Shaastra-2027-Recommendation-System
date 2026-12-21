@@ -1,0 +1,5 @@
+id,labName,department,building,latitude,longitude,capacity,description,crowdLevel,startTime,startMeridiem,endTime,endMeridiem,isHandsOn
+uav-drone-lab,UAV & Drone Systems Lab,Aerospace,New Acadamic Complex 2 - NAC2 block,12.9889,80.2286,40,Flight control and autonomous UAV testbed.,LOW,9:00,AM,12:00,PM,t
+wind-tunnel,Low Speed Wind Tunnel,Aerospace,Buildins Science Lab (BSB),12.9896,80.2305,30,Aerodynamic lift and drag experiments.,MODERATE,2:00,PM,5:00,PM,t
+quantum-optics,Quantum Optics Lab,Physics,RJN/RMN,12.9915,80.2337,25,Entangled photon interference demonstrations.,HIGH,9:30,AM,12:30,PM,f
+bio-microfluidics,Microfluidics & Biosensors Lab,Biotechnology,"IITM,SAC",12.9892,80.2377,20,Lab-on-a-chip diagnostics demo.,VERY_HIGH,1:30,PM,4:30,PM,t

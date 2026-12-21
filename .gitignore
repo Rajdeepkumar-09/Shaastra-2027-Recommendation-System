@@ -1,0 +1,45 @@
+# Raw production exports & PII (NEVER COMMIT)
+prod_data_export.zip
+*.zip
+data/raw/
+data/anonymized/
+data/telemetry/
+
+# Block all raw CSVs except safe synthetic fixtures
+*.csv
+!fixtures/*.csv
+
+# Ignore all markdown files except README.md
+*.md
+!README.md
+
+# Processed artifacts & generated models
+data/processed/*.json
+data/processed/*.parquet
+data/artifacts/*.bin
+data/artifacts/*.npy
+data/artifacts/*.json
+
+# Secrets & environment files
+.env
+*.env
+!.env.example
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,30 @@
+# CPU-only deployment requirements (avoids multi-GB CUDA PyTorch wheels)
+# Install via:
+#   uv pip install -r requirements-cpu.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core API & Validation (Pydantic v2)
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.3.0,<3.0.0
+
+# Data, ETL & Math
+pandas>=2.2.0,<3.0.0
+numpy>=1.26.0,<3.0.0
+scipy>=1.13.0,<2.0.0
+pyarrow>=16.0.0
+tzdata>=2024.1
+
+# Retrieval & Embeddings (CPU-only PyTorch + faiss-cpu)
+torch>=2.7.0
+faiss-cpu>=1.8.0
+sentence-transformers>=3.0.0
+
+# Caching & Persistence (optional Redis fallback to memory)
+redis>=5.0.0,<6.0.0
+
+# Testing & Load Testing
+pytest>=8.2.0,<9.0.0
+httpx>=0.27.0,<1.0.0
+locust>=2.29.0

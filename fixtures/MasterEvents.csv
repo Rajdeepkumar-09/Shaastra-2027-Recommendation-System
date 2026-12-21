@@ -1,0 +1,10 @@
+eventID,eventCategory,name,domain,showCategory,description,description2,actualPrice,originalPrice,eventDate,session1Timings,session2Timings,scheduleDate,showDays,registrationStatus,location,tags,seatsRemaining,spectatorOpen
+6a595b95-7d27-4501-8038-e5be4ce9a758,WORKSHOPS,AI VOICE AGENTS,ARTIFICIAL INTELLIGENCE,,From physics of sound to modern voice agents.,Hands-on Whisper ASR lab.,649,949,"January 6 ,2027,",9 : 00 am to 12 : 00pm,"2 : 00 pm  to 5:00p,",,,OPEN,RJN/RMN,"ai,python,asr,voice",40,f
+ws-closed-3dp,WORKSHOPS,3D Printing & Manufacturing Workshop,DESIGN ENGINEERING,,Intro to additive manufacturing.,Closed batch.,699,999,"January 3. 2027, 1PM",2:00 - 5:00,,,,CLOSED,Buildins Science Lab (BSB),"3d-printing,cad",0,f
+ws-kids-free,WORKSHOPS,Junior Robotics Explorer,KIDS SECTION,,Fun robotics session for school students.,Zero prerequisite.,0,0,"January2,2027",9:00 - 12:00,,,,OPEN,New Acadamic Complex 2 - NAC2 block,"kids,robotics",50,f
+ws-online-genai,WORKSHOPS,Generative AI Online Bootcamp,ARTIFICIAL INTELLIGENCE,,Prompting and RAG pipelines.,Live virtual workshop.,599,899,"January 5, 2027",9:00 AM TO 12:00 PM,,,,OPEN,Online Workshop,"genai,llm,online",100,f
+ws-quantum-01,WORKSHOPS,Quantum Computing Foundations,QUANTUM WORKSHOPS,,Qubits and quantum gates with Qiskit.,Circuit simulation.,699,999,"January 4, 2027",2:00 - 5:00,,,,OPEN,NAC-2,"quantum,qiskit",35,f
+ev-biogen-01,EVENTS,BioHack Challenge,,BIOGEN,Synthetic biology case study.,Team finals.,,,,,,2.01,Sunday,OPEN,"IITM,SAC","biotech,bio",60,t
+ev-elecfest-r1,EVENTS,ElecFest Circuit Finals,,ELECFEST,Multi-round hardware design challenge.,Round 2 offline showdown.,,,"Round 1 : December 11th, 2026, Round 2: January 5th, 2027",,,5.01,Tuesday,OPEN,iit madras bsb,"electronics,circuits",30,t
+ev-aero-01,EVENTS,AeroDesign Showcase,,AEROFEST,RC aircraft endurance challenge.,Outdoor showcase.,,,"January 3rd and 4th , 2027 ,7AM",,,3.01,"Sunday, Monday",OPEN,IIITD kancheepuram,"aero,drones",80,t
+ev-ignite-01,EVENTS,Tech Ignition Pitch,,IGNITE,Rapid prototype pitching competition.,Multi-day expo.,,,"January 4 - 5, 2027",,,4.01,"Monday, Tuesday",OPEN,RJN,"startup,pitch",50,f

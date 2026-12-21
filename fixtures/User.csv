@@ -1,0 +1,5 @@
+shaastra_id_hash,email_hash,class,course,specialization,profession,isIITM
+hash_user_1,hash_email_1,COLLEGE,B.Tech,AIML,,f
+hash_user_2,hash_email_2,COLLEGE,B.Tech,BIOTECHNOLOGY,,t
+hash_user_3,hash_email_3,SCHOOL,,,Student,f
+hash_user_4,hash_email_4,PROFESSIONAL,,,Data Engineer,f
