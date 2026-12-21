@@ -1,0 +1,858 @@
+[
+  {
+    "persona_id": "GP01_Biotech_UG_ZeroClick",
+    "description": "2nd year B.Tech Biotechnology student, no clicks, interested in wet-lab and AI healthcare.",
+    "request": {
+      "user_id": "gp01",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Biotechnology",
+      "interests": [],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06"],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "ced844e0-7ae3-4172-b3c7-01a3d41eb262": 3,
+      "98902d8b-7bd8-409a-af63-44f02b409b55": 3,
+      "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 1
+    },
+    "event_grades": {
+      "2b0474d1-aeb8-4e0e-adcb-179f7c981280": 3,
+      "83edb699-422e-4f70-85ec-7f459dffcb48": 3,
+      "39bad789-a970-4f57-b452-f05730dad7a6": 3,
+      "a90837cc-dc66-4bcc-9a37-c992e4c589ac": 3,
+      "ea61d78b-9d7b-4784-b7eb-e0fe00c40e81": 2,
+      "0b54075e-f77a-4566-a21c-3c0dbab858bc": 2
+    },
+    "ioh_grades": {
+      "ioh-5d44a002-dfd5-59b0-a2a4-6c931e9d22d2": 3,
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 3,
+      "ioh-4f233162-1e0b-55aa-b1a7-3c67cae4ecde": 2,
+      "ioh-87c4323b-6011-5520-a9ef-87b2012630e5": 2,
+      "ioh-1b610a39-1417-5c38-99f5-8df2cd3e1b26": 1
+    }
+  },
+  {
+    "persona_id": "GP02_AI_LLM_Builder",
+    "description": "CSE undergrad focused on generative AI, voice agents, and agentic systems.",
+    "request": {
+      "user_id": "gp02",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Computer Science and AI",
+      "interests": ["Generative AI", "LLMs", "Voice Agents"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "1b219da6-b3cd-45c9-b33a-3fb7f2778fe9": 3,
+      "b0823786-56e6-4281-8130-1dad01abd688": 3,
+      "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 3,
+      "706980c2-1af9-4449-8e9d-fcc3e1b09388": 2,
+      "9e30aed1-da29-43c5-af82-788440bceb0f": 2,
+      "7fd50375-456a-4ded-b77e-05e76ae3917a": 2
+    },
+    "event_grades": {
+      "0b54075e-f77a-4566-a21c-3c0dbab858bc": 3,
+      "ea61d78b-9d7b-4784-b7eb-e0fe00c40e81": 3,
+      "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 2,
+      "ad706a8a-37cf-4b90-82b8-ad1eed6f4c72": 2,
+      "8d9b889d-0046-4a16-a045-db7518651cdc": 2
+    },
+    "ioh_grades": {
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 3,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 2,
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 2,
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 1
+    }
+  },
+  {
+    "persona_id": "GP03_CV_Autonomous_Robotics",
+    "description": "Student interested in computer vision, autonomous navigation, and robotics.",
+    "request": {
+      "user_id": "gp03",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "AIML",
+      "interests": ["Computer Vision", "Robotics", "Autonomous Systems"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "7fd50375-456a-4ded-b77e-05e76ae3917a": 3,
+      "8cd05979-2dbe-49d9-8327-c96df9e5618d": 3,
+      "706980c2-1af9-4449-8e9d-fcc3e1b09388": 2,
+      "272b8997-3fd2-4f98-b8d7-c1e28c434d62": 2,
+      "1b219da6-b3cd-45c9-b33a-3fb7f2778fe9": 1
+    },
+    "event_grades": {
+      "9891694d-2318-470d-b630-3d6bbdf44862": 3,
+      "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 3,
+      "7d2f51d4-ba5f-4c1b-8c64-6a66906b1468": 3,
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 2,
+      "823e42d3-568f-4cbb-b5cb-a6e6852db94b": 2,
+      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 2
+    },
+    "ioh_grades": {
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 3,
+      "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 2,
+      "ioh-4f233162-1e0b-55aa-b1a7-3c67cae4ecde": 1
+    }
+  },
+  {
+    "persona_id": "GP04_Cybersecurity_CTF",
+    "description": "CSE student interested in ethical hacking, web security, and CTF competitions.",
+    "request": {
+      "user_id": "gp04",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Cybersecurity",
+      "interests": ["Cybersecurity", "Ethical Hacking", "Cloud"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "6167e939-c7f7-4a38-a7dd-b3285690b892": 3,
+      "925002a6-f4ea-454d-949e-cf15dcf6c35a": 3,
+      "706ffa60-c3fa-4cbe-ae76-9ce50b2990cf": 2,
+      "6dd7aa0e-5853-4e27-9ecd-9102318d8e6b": 2,
+      "dcd0a516-22e4-4d8f-a0f6-4bc7e8c5ef70": 2
+    },
+    "event_grades": {
+      "a0b81577-3f6a-402c-a1e1-1ce3cd913cf7": 3,
+      "910153dc-0ef7-417c-b667-478a48ac7266": 2,
+      "34af6c48-da94-4185-ad15-2e0ff56d2a06": 2,
+      "ad706a8a-37cf-4b90-82b8-ad1eed6f4c72": 2
+    },
+    "ioh_grades": {
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 2,
+      "ioh-ea4f1fec-5140-5fce-aac2-b02873c7b274": 1,
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 1
+    }
+  },
+  {
+    "persona_id": "GP05_FullStack_Web_Cloud",
+    "description": "Software engineering student focused on full-stack web dev, cloud, and hackathons.",
+    "request": {
+      "user_id": "gp05",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Software Engineering",
+      "interests": ["Full Stack", "Cloud Computing", "Game Development"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "6dd7aa0e-5853-4e27-9ecd-9102318d8e6b": 3,
+      "706ffa60-c3fa-4cbe-ae76-9ce50b2990cf": 3,
+      "7a41733e-8423-4cf5-8b51-1a576e96c21f": 3,
+      "dcd0a516-22e4-4d8f-a0f6-4bc7e8c5ef70": 2,
+      "1b219da6-b3cd-45c9-b33a-3fb7f2778fe9": 2
+    },
+    "event_grades": {
+      "ad706a8a-37cf-4b90-82b8-ad1eed6f4c72": 3,
+      "8d9b889d-0046-4a16-a045-db7518651cdc": 3,
+      "34af6c48-da94-4185-ad15-2e0ff56d2a06": 2,
+      "910153dc-0ef7-417c-b667-478a48ac7266": 2,
+      "a0b81577-3f6a-402c-a1e1-1ce3cd913cf7": 2
+    },
+    "ioh_grades": {
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 2,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 1
+    }
+  },
+  {
+    "persona_id": "GP06_ECE_IoT_Embedded",
+    "description": "ECE undergrad interested in Arduino, Raspberry Pi, IoT, and control systems.",
+    "request": {
+      "user_id": "gp06",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Electronics and Communication",
+      "interests": ["IoT", "Arduino", "Embedded Systems"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "bf0b58d7-5d54-4b85-8e19-c1252a28307d": 3,
+      "4b2854c0-adf0-4ea1-b683-914286c1c719": 3,
+      "832a7733-4747-4dd1-b473-e4d1687f2b4c": 3,
+      "7fd50375-456a-4ded-b77e-05e76ae3917a": 2,
+      "df1ec904-2aa8-4e94-ab14-83a402ee5025": 2
+    },
+    "event_grades": {
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2,
+      "823e42d3-568f-4cbb-b5cb-a6e6852db94b": 2,
+      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 2
+    },
+    "ioh_grades": {
+      "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 3,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 3,
+      "ioh-87c4323b-6011-5520-a9ef-87b2012630e5": 2,
+      "ioh-ea4f1fec-5140-5fce-aac2-b02873c7b274": 2
+    }
+  },
+  {
+    "persona_id": "GP07_PCB_Prereq_Met",
+    "description": "Electrical student who already registered PCB DESIGN - 1 and wants PCB DESIGN -2 and hardware.",
+    "request": {
+      "user_id": "gp07",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Electrical Engineering",
+      "interests": ["PCB Design", "Electric Vehicles", "Power Electronics"],
+      "registered_item_ids": ["832a7733-4747-4dd1-b473-e4d1687f2b4c"],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "d2e3454b-d93e-426d-a360-bd639b885f5b": 3,
+      "df1ec904-2aa8-4e94-ab14-83a402ee5025": 3,
+      "bf0b58d7-5d54-4b85-8e19-c1252a28307d": 2,
+      "4b2854c0-adf0-4ea1-b683-914286c1c719": 2
+    },
+    "event_grades": {
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "2a7bbd58-3452-4b47-82ba-ee0ef22a0ef5": 2,
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2
+    },
+    "ioh_grades": {
+      "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 3,
+      "ioh-87c4323b-6011-5520-a9ef-87b2012630e5": 3,
+      "ioh-31409d20-20a9-54f6-9c89-1117a22f8284": 2,
+      "ioh-ea4f1fec-5140-5fce-aac2-b02873c7b274": 2
+    }
+  },
+  {
+    "persona_id": "GP08_ECE_ZeroClick",
+    "description": "Zero-click EEE student with no onboarding chips.",
+    "request": {
+      "user_id": "gp08",
+      "role": "college_student",
+      "course": "B.E.",
+      "specialization": "EEE",
+      "interests": [],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "df1ec904-2aa8-4e94-ab14-83a402ee5025": 3,
+      "bf0b58d7-5d54-4b85-8e19-c1252a28307d": 3,
+      "832a7733-4747-4dd1-b473-e4d1687f2b4c": 3,
+      "4b2854c0-adf0-4ea1-b683-914286c1c719": 2
+    },
+    "event_grades": {
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2,
+      "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 2
+    },
+    "ioh_grades": {
+      "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 3,
+      "ioh-87c4323b-6011-5520-a9ef-87b2012630e5": 3,
+      "ioh-31409d20-20a9-54f6-9c89-1117a22f8284": 2,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 2
+    }
+  },
+  {
+    "persona_id": "GP09_Healthcare_AI_Bioinfo",
+    "description": "Bioinformatics/Biomedical PG student focused on medical imaging, EEG, and AI in healthcare.",
+    "request": {
+      "user_id": "gp09",
+      "role": "college_student",
+      "course": "M.Tech",
+      "specialization": "Biomedical Engineering",
+      "interests": ["Medical Imaging", "Healthcare AI", "Brain Computer Interface"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "98902d8b-7bd8-409a-af63-44f02b409b55": 3,
+      "ced844e0-7ae3-4172-b3c7-01a3d41eb262": 2,
+      "706980c2-1af9-4449-8e9d-fcc3e1b09388": 2
+    },
+    "event_grades": {
+      "ea61d78b-9d7b-4784-b7eb-e0fe00c40e81": 3,
+      "0b54075e-f77a-4566-a21c-3c0dbab858bc": 3,
+      "83edb699-422e-4f70-85ec-7f459dffcb48": 2,
+      "2b0474d1-aeb8-4e0e-adcb-179f7c981280": 2
+    },
+    "ioh_grades": {
+      "ioh-4f233162-1e0b-55aa-b1a7-3c67cae4ecde": 3,
+      "ioh-87c4323b-6011-5520-a9ef-87b2012630e5": 3,
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 3,
+      "ioh-5d44a002-dfd5-59b0-a2a4-6c931e9d22d2": 2
+    }
+  },
+  {
+    "persona_id": "GP10_WetLab_LifeSciences",
+    "description": "M.Sc. Life Sciences student focused on microbiology, immunology, and organic chemistry.",
+    "request": {
+      "user_id": "gp10",
+      "role": "college_student",
+      "course": "M.Sc",
+      "specialization": "Microbiology",
+      "interests": ["Immunology", "Molecular Biology", "Biomimicry"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "ced844e0-7ae3-4172-b3c7-01a3d41eb262": 3,
+      "98902d8b-7bd8-409a-af63-44f02b409b55": 2
+    },
+    "event_grades": {
+      "83edb699-422e-4f70-85ec-7f459dffcb48": 3,
+      "39bad789-a970-4f57-b452-f05730dad7a6": 3,
+      "a90837cc-dc66-4bcc-9a37-c992e4c589ac": 3,
+      "2b0474d1-aeb8-4e0e-adcb-179f7c981280": 3
+    },
+    "ioh_grades": {
+      "ioh-5d44a002-dfd5-59b0-a2a4-6c931e9d22d2": 3,
+      "ioh-1b610a39-1417-5c38-99f5-8df2cd3e1b26": 2,
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 2,
+      "ioh-eeeff9cc-625b-56d5-b70e-07645457a88e": 1
+    }
+  },
+  {
+    "persona_id": "GP11_Mechanical_CAD_CFD",
+    "description": "Mechanical engineering undergrad interested in CAD, CFD, combustion, and automotive design.",
+    "request": {
+      "user_id": "gp11",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Mechanical Engineering",
+      "interests": ["CAD", "CFD", "Automotive"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "c9a8487f-f07e-4f43-9a73-67bcf842c0f0": 3,
+      "71647486-def7-46ff-9978-09ef6dbbed4a": 3,
+      "df1ec904-2aa8-4e94-ab14-83a402ee5025": 2,
+      "8cd05979-2dbe-49d9-8327-c96df9e5618d": 2
+    },
+    "event_grades": {
+      "2a7bbd58-3452-4b47-82ba-ee0ef22a0ef5": 3,
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2,
+      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 1
+    },
+    "ioh_grades": {
+      "ioh-7064e68e-cbdb-5627-9fab-12a2f044b272": 3,
+      "ioh-ea79d493-22c3-5d3e-a88c-eb0cb42a07ed": 3,
+      "ioh-58f6d896-9715-5aed-ba7e-9f8040279018": 3,
+      "ioh-429de6b8-8ccd-57c4-b453-ccc9f3f648a2": 2
+    }
+  },
+  {
+    "persona_id": "GP12_Materials_Sustainability",
+    "description": "Metallurgy & Chemical student interested in batteries, recycling, nanomaterials, and catalysis.",
+    "request": {
+      "user_id": "gp12",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Metallurgical and Materials Engineering",
+      "interests": ["Batteries", "Sustainability", "Nanomaterials"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "df1ec904-2aa8-4e94-ab14-83a402ee5025": 3,
+      "c9a8487f-f07e-4f43-9a73-67bcf842c0f0": 2,
+      "ced844e0-7ae3-4172-b3c7-01a3d41eb262": 1
+    },
+    "event_grades": {
+      "2b0474d1-aeb8-4e0e-adcb-179f7c981280": 2,
+      "2a7bbd58-3452-4b47-82ba-ee0ef22a0ef5": 2,
+      "a90837cc-dc66-4bcc-9a37-c992e4c589ac": 1
+    },
+    "ioh_grades": {
+      "ioh-eeeff9cc-625b-56d5-b70e-07645457a88e": 3,
+      "ioh-972fce18-7db3-5ff7-8783-df251714c96c": 3,
+      "ioh-31409d20-20a9-54f6-9c89-1117a22f8284": 3,
+      "ioh-58f6d896-9715-5aed-ba7e-9f8040279018": 3,
+      "ioh-1b610a39-1417-5c38-99f5-8df2cd3e1b26": 2
+    }
+  },
+  {
+    "persona_id": "GP13_Civil_Structural_ZeroClick",
+    "description": "Zero-click Civil Engineering undergrad.",
+    "request": {
+      "user_id": "gp13",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Civil Engineering",
+      "interests": [],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "c9a8487f-f07e-4f43-9a73-67bcf842c0f0": 3,
+      "71647486-def7-46ff-9978-09ef6dbbed4a": 2
+    },
+    "event_grades": {
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2,
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 1
+    },
+    "ioh_grades": {
+      "ioh-429de6b8-8ccd-57c4-b453-ccc9f3f648a2": 3,
+      "ioh-d651b228-a84e-514a-9b6a-edb85c97fc16": 3,
+      "ioh-58f6d896-9715-5aed-ba7e-9f8040279018": 2,
+      "ioh-eeeff9cc-625b-56d5-b70e-07645457a88e": 2
+    }
+  },
+  {
+    "persona_id": "GP14_Aerospace_Drones_Rocketry",
+    "description": "Aerospace student passionate about UAVs, rocketry, aerodynamics, and CFD.",
+    "request": {
+      "user_id": "gp14",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Aerospace Engineering",
+      "interests": ["Drones", "Rocketry", "Aerodynamics"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "272b8997-3fd2-4f98-b8d7-c1e28c434d62": 3,
+      "71647486-def7-46ff-9978-09ef6dbbed4a": 3,
+      "8cd05979-2dbe-49d9-8327-c96df9e5618d": 2,
+      "c9a8487f-f07e-4f43-9a73-67bcf842c0f0": 2
+    },
+    "event_grades": {
+      "d91f66d1-c59f-4388-ab2d-edb40a71eca6": 3,
+      "7d2f51d4-ba5f-4c1b-8c64-6a66906b1468": 3,
+      "72f80918-5c52-4e9e-afa2-394fc60519c3": 3,
+      "cb3ac2cf-7780-4119-8bab-bb59e6f5e036": 2
+    },
+    "ioh_grades": {
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
+      "ioh-ea79d493-22c3-5d3e-a88c-eb0cb42a07ed": 2,
+      "ioh-74283ba8-5726-5725-9cbf-7c3c4369180e": 2,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 2
+    }
+  },
+  {
+    "persona_id": "GP15_Ocean_Hydrodynamics",
+    "description": "Ocean Engineering student interested in marine robotics, fluid simulation, and wave basins.",
+    "request": {
+      "user_id": "gp15",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Ocean Engineering",
+      "interests": ["Fluid Dynamics", "Marine Robotics", "Waves"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "71647486-def7-46ff-9978-09ef6dbbed4a": 3,
+      "8cd05979-2dbe-49d9-8327-c96df9e5618d": 2,
+      "c9a8487f-f07e-4f43-9a73-67bcf842c0f0": 2
+    },
+    "event_grades": {
+      "cb3ac2cf-7780-4119-8bab-bb59e6f5e036": 3,
+      "72f80918-5c52-4e9e-afa2-394fc60519c3": 2,
+      "7d2f51d4-ba5f-4c1b-8c64-6a66906b1468": 2
+    },
+    "ioh_grades": {
+      "ioh-74283ba8-5726-5725-9cbf-7c3c4369180e": 3,
+      "ioh-ea79d493-22c3-5d3e-a88c-eb0cb42a07ed": 2,
+      "ioh-7064e68e-cbdb-5627-9fab-12a2f044b272": 1
+    }
+  },
+  {
+    "persona_id": "GP16_Quantum_Physics",
+    "description": "Engineering Physics student interested in quantum computing, microwaves, and deep tech.",
+    "request": {
+      "user_id": "gp16",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Engineering Physics",
+      "interests": ["Quantum Computing", "Physics", "Microwaves"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "79f0e120-82c4-4b1d-9edd-f92aacbc2c93": 3,
+      "efb17307-fa20-4a71-a535-1040df60839b": 3,
+      "706980c2-1af9-4449-8e9d-fcc3e1b09388": 1
+    },
+    "event_grades": {
+      "fb513ef8-3951-4a62-9efc-4342cbca149f": 3,
+      "fc7be558-b6da-4ee6-9b26-cebe3ea78c9f": 2,
+      "ad706a8a-37cf-4b90-82b8-ad1eed6f4c72": 1
+    },
+    "ioh_grades": {
+      "ioh-ea4f1fec-5140-5fce-aac2-b02873c7b274": 3,
+      "ioh-972fce18-7db3-5ff7-8783-df251714c96c": 2,
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 1
+    }
+  },
+  {
+    "persona_id": "GP17_Quantum_ZeroClick",
+    "description": "Zero-click Physics M.Sc. student.",
+    "request": {
+      "user_id": "gp17",
+      "role": "college_student",
+      "course": "M.Sc",
+      "specialization": "Physics",
+      "interests": [],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "79f0e120-82c4-4b1d-9edd-f92aacbc2c93": 3,
+      "efb17307-fa20-4a71-a535-1040df60839b": 3,
+      "71647486-def7-46ff-9978-09ef6dbbed4a": 1
+    },
+    "event_grades": {
+      "fb513ef8-3951-4a62-9efc-4342cbca149f": 2,
+      "fc7be558-b6da-4ee6-9b26-cebe3ea78c9f": 2
+    },
+    "ioh_grades": {
+      "ioh-ea4f1fec-5140-5fce-aac2-b02873c7b274": 3,
+      "ioh-972fce18-7db3-5ff7-8783-df251714c96c": 2,
+      "ioh-ea79d493-22c3-5d3e-a88c-eb0cb42a07ed": 1
+    }
+  },
+  {
+    "persona_id": "GP18_Finance_Investing_AI",
+    "description": "MBA / Finance student interested in investing, quant careers, and AI strategy.",
+    "request": {
+      "user_id": "gp18",
+      "role": "college_student",
+      "course": "MBA",
+      "specialization": "Finance",
+      "interests": ["Investing", "Finance", "Career Growth"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 3,
+      "85faa97d-a9bb-431d-a8d9-4de8580be9d1": 3,
+      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 3,
+      "9e30aed1-da29-43c5-af82-788440bceb0f": 2
+    },
+    "event_grades": {
+      "fb513ef8-3951-4a62-9efc-4342cbca149f": 3,
+      "0f52b731-b567-4e75-a9e5-11ed791158ba": 3,
+      "268abf86-79ee-473f-83dd-05efc4b6eb29": 2,
+      "6aaa3c59-a1f7-4c37-a366-e3e17614f56b": 1
+    },
+    "ioh_grades": {
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 3,
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 2
+    }
+  },
+  {
+    "persona_id": "GP19_Digital_Marketing_Business",
+    "description": "Commerce/Marketing undergrad interested in digital marketing and AI marketing tools.",
+    "request": {
+      "user_id": "gp19",
+      "role": "college_student",
+      "course": "BBA",
+      "specialization": "Marketing",
+      "interests": ["Digital Marketing", "Branding", "AI Marketing"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "85faa97d-a9bb-431d-a8d9-4de8580be9d1": 3,
+      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 3,
+      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2,
+      "9e30aed1-da29-43c5-af82-788440bceb0f": 2
+    },
+    "event_grades": {
+      "0f52b731-b567-4e75-a9e5-11ed791158ba": 3,
+      "268abf86-79ee-473f-83dd-05efc4b6eb29": 2,
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 1
+    },
+    "ioh_grades": {
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 3,
+      "ioh-9da57492-09a8-5ca6-badf-d5bf00a75221": 1
+    }
+  },
+  {
+    "persona_id": "GP20_School_JEE_Class12",
+    "description": "Class 12 school student preparing for JEE and exploring entrepreneurship & STEM.",
+    "request": {
+      "user_id": "gp20",
+      "role": "school_student",
+      "interests": ["JEE", "Innovation", "Robotics"],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-02", "2027-01-03", "2027-01-04"],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "9ade8906-845d-4b48-85a4-4693bd87977e": 3,
+      "26120d66-e4b6-4c24-ac45-fd47e2cd402a": 3,
+      "bf0b58d7-5d54-4b85-8e19-c1252a28307d": 1
+    },
+    "event_grades": {
+      "44e85017-b227-4c12-b13c-ff8479dd8a5d": 3,
+      "12523b0c-7b7a-438e-a529-f87abebeadd4": 2,
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2,
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 2,
+      "7a37d6a0-6ade-4b57-a3ff-6b647b67cb02": 2
+    },
+    "ioh_grades": {
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
+      "ioh-74283ba8-5726-5725-9cbf-7c3c4369180e": 3,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 2,
+      "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 2
+    }
+  },
+  {
+    "persona_id": "GP21_School_STEM_Explorer",
+    "description": "Class 9 school student curious about quizzes, cubes, drones, and fun science.",
+    "request": {
+      "user_id": "gp21",
+      "role": "school_student",
+      "interests": ["Quiz", "Science", "Puzzles"],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-02", "2027-01-03"],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "26120d66-e4b6-4c24-ac45-fd47e2cd402a": 3,
+      "9ade8906-845d-4b48-85a4-4693bd87977e": 2
+    },
+    "event_grades": {
+      "44e85017-b227-4c12-b13c-ff8479dd8a5d": 3,
+      "12523b0c-7b7a-438e-a529-f87abebeadd4": 3,
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 3,
+      "8b1c6e89-a509-448e-8108-15aa1edf3fb2": 2,
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 2
+    },
+    "ioh_grades": {
+      "ioh-74283ba8-5726-5725-9cbf-7c3c4369180e": 3,
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 2
+    }
+  },
+  {
+    "persona_id": "GP22_PWD_College_Jan3Forenoon",
+    "description": "College student with disability attending Jan 3 forenoon IOH slot.",
+    "request": {
+      "user_id": "gp22",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Design",
+      "interests": ["Accessibility", "Human Factors", "Design"],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-03", "2027-01-04"],
+      "ioh_selected_slot": "3jan_forenoon",
+      "is_person_with_disability": true
+    },
+    "workshop_grades": {
+      "9e30aed1-da29-43c5-af82-788440bceb0f": 2,
+      "1b219da6-b3cd-45c9-b33a-3fb7f2778fe9": 1
+    },
+    "event_grades": {
+      "2b0474d1-aeb8-4e0e-adcb-179f7c981280": 2,
+      "fc7be558-b6da-4ee6-9b26-cebe3ea78c9f": 2,
+      "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 2
+    },
+    "ioh_grades": {
+      "ioh-9da57492-09a8-5ca6-badf-d5bf00a75221": 3,
+      "ioh-4f233162-1e0b-55aa-b1a7-3c67cae4ecde": 3,
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 2,
+      "ioh-d651b228-a84e-514a-9b6a-edb85c97fc16": 2
+    }
+  },
+  {
+    "persona_id": "GP23_PWD_General_Public",
+    "description": "General public visitor with accessibility needs visiting Jan 2–3.",
+    "request": {
+      "user_id": "gp23",
+      "role": "general_public",
+      "interests": ["Assistive Technology", "Healthcare", "Science"],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-02", "2027-01-03"],
+      "is_person_with_disability": true
+    },
+    "workshop_grades": {
+      "26120d66-e4b6-4c24-ac45-fd47e2cd402a": 2,
+      "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 1
+    },
+    "event_grades": {
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "0f52b731-b567-4e75-a9e5-11ed791158ba": 2,
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2
+    },
+    "ioh_grades": {
+      "ioh-9da57492-09a8-5ca6-badf-d5bf00a75221": 3,
+      "ioh-4f233162-1e0b-55aa-b1a7-3c67cae4ecde": 3,
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 3,
+      "ioh-d651b228-a84e-514a-9b6a-edb85c97fc16": 2
+    }
+  },
+  {
+    "persona_id": "GP24_Outstation_Jan2_3",
+    "description": "Outstation student with paid accommodation on Jan 2–3 only (online workshop still eligible).",
+    "request": {
+      "user_id": "gp24",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Computer Science",
+      "interests": ["AI", "Web Development"],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-02", "2027-01-03"],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 3,
+      "7fd50375-456a-4ded-b77e-05e76ae3917a": 3,
+      "6dd7aa0e-5853-4e27-9ecd-9102318d8e6b": 3,
+      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 2,
+      "706ffa60-c3fa-4cbe-ae76-9ce50b2990cf": 2
+    },
+    "event_grades": {
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2,
+      "8b1c6e89-a509-448e-8108-15aa1edf3fb2": 2,
+      "7a37d6a0-6ade-4b57-a3ff-6b647b67cb02": 2
+    },
+    "ioh_grades": {
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 3,
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 2,
+      "ioh-b84e8ebc-df3d-53c2-8a20-935df47f4c14": 2
+    }
+  },
+  {
+    "persona_id": "GP25_Outstation_Jan5_6",
+    "description": "Student attending Jan 5–6 only (no IOH labs active on these days).",
+    "request": {
+      "user_id": "gp25",
+      "role": "college_student",
+      "course": "B.Tech",
+      "specialization": "Data Science",
+      "interests": ["AI", "Neuroscience", "Security"],
+      "registered_item_ids": [],
+      "attending_days": ["2027-01-05", "2027-01-06"],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "b0823786-56e6-4281-8130-1dad01abd688": 3,
+      "98902d8b-7bd8-409a-af63-44f02b409b55": 3,
+      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 2,
+      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2
+    },
+    "event_grades": {
+      "0b54075e-f77a-4566-a21c-3c0dbab858bc": 3,
+      "a0b81577-3f6a-402c-a1e1-1ce3cd913cf7": 2,
+      "fb513ef8-3951-4a62-9efc-4342cbca149f": 2,
+      "34af6c48-da94-4185-ad15-2e0ff56d2a06": 2,
+      "910153dc-0ef7-417c-b667-478a48ac7266": 2
+    },
+    "ioh_grades": {}
+  },
+  {
+    "persona_id": "GP26_Industry_AI_Pro",
+    "description": "Industry professional attending for practical AI agents, cloud, and investing.",
+    "request": {
+      "user_id": "gp26",
+      "role": "industry",
+      "profession": "Machine Learning Engineer",
+      "interests": ["Agentic AI", "Voice AI", "Cloud"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "1b219da6-b3cd-45c9-b33a-3fb7f2778fe9": 3,
+      "b0823786-56e6-4281-8130-1dad01abd688": 3,
+      "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 3,
+      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2,
+      "706ffa60-c3fa-4cbe-ae76-9ce50b2990cf": 2
+    },
+    "event_grades": {
+      "fb513ef8-3951-4a62-9efc-4342cbca149f": 2,
+      "0b54075e-f77a-4566-a21c-3c0dbab858bc": 2,
+      "ea61d78b-9d7b-4784-b7eb-e0fe00c40e81": 2
+    },
+    "ioh_grades": {
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 3,
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 2,
+      "ioh-31409d20-20a9-54f6-9c89-1117a22f8284": 1
+    }
+  },
+  {
+    "persona_id": "GP27_Quiz_Strategy_Generalist",
+    "description": "Student interested in quizzes, UPSC, chess, escape rooms, and behavioral economics.",
+    "request": {
+      "user_id": "gp27",
+      "role": "college_student",
+      "course": "B.A.",
+      "specialization": "Economics",
+      "interests": ["Quizzes", "Chess", "Psychology"],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "9e30aed1-da29-43c5-af82-788440bceb0f": 3,
+      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2,
+      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 2
+    },
+    "event_grades": {
+      "fc7be558-b6da-4ee6-9b26-cebe3ea78c9f": 3,
+      "6aaa3c59-a1f7-4c37-a366-e3e17614f56b": 3,
+      "8b1c6e89-a509-448e-8108-15aa1edf3fb2": 3,
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 3,
+      "0f52b731-b567-4e75-a9e5-11ed791158ba": 3,
+      "12523b0c-7b7a-438e-a529-f87abebeadd4": 2
+    },
+    "ioh_grades": {
+      "ioh-ba429c91-c3b8-5412-a4e9-a8402f0e4eec": 3,
+      "ioh-9da57492-09a8-5ca6-badf-d5bf00a75221": 1
+    }
+  },
+  {
+    "persona_id": "GP28_General_Public_PureCold",
+    "description": "General public visitor with zero clicks and no interests.",
+    "request": {
+      "user_id": "gp28",
+      "role": "general_public",
+      "interests": [],
+      "registered_item_ids": [],
+      "attending_days": [],
+      "is_person_with_disability": false
+    },
+    "workshop_grades": {
+      "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 2,
+      "bf0b58d7-5d54-4b85-8e19-c1252a28307d": 2,
+      "df1ec904-2aa8-4e94-ab14-83a402ee5025": 2
+    },
+    "event_grades": {
+      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
+      "ad706a8a-37cf-4b90-82b8-ad1eed6f4c72": 3,
+      "0b54075e-f77a-4566-a21c-3c0dbab858bc": 2,
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2
+    },
+    "ioh_grades": {
+      "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
+      "ioh-74283ba8-5726-5725-9cbf-7c3c4369180e": 3,
+      "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 2
+    }
+  }
+]

@@ -1,0 +1,181 @@
+{
+  "zones": {
+    "online": {
+      "label": "Online Workshop",
+      "coordinates": null,
+      "is_online": true,
+      "aliases": [
+        "online workshop",
+        "online",
+        "virtual",
+        "zoom",
+        "google meet"
+      ]
+    },
+    "rjn_rmn_zone": {
+      "label": "Ramanujan / Raman Block (RJN/RMN)",
+      "coordinates": { "lat": 12.9915, "lng": 80.2337 },
+      "is_online": false,
+      "aliases": [
+        "rjn",
+        "rmn",
+        "rjn/rmn",
+        "rjn / rmn",
+        "ramanujan block",
+        "raman block",
+        "rjn block",
+        "rmn block"
+      ]
+    },
+    "bsb_zone": {
+      "label": "Building Sciences Block (BSB)",
+      "coordinates": { "lat": 12.9896, "lng": 80.2305 },
+      "is_online": false,
+      "aliases": [
+        "bsb",
+        "iit madras bsb",
+        "buildins science lab (bsb)",
+        "building science lab (bsb)",
+        "building sciences block",
+        "building science block",
+        "bsb lab",
+        "bsb block"
+      ]
+    },
+    "nac2_zone": {
+      "label": "New Academic Complex 2 (NAC-2)",
+      "coordinates": { "lat": 12.9889, "lng": 80.2286 },
+      "is_online": false,
+      "aliases": [
+        "nac-2",
+        "nac2",
+        "nac 2",
+        "new acadamic complex 2 - nac2 block",
+        "new academic complex 2 - nac2 block",
+        "new acadamic complex 2",
+        "new academic complex 2",
+        "nac2 block"
+      ]
+    },
+    "sac_zone": {
+      "label": "Students Activities Center (SAC)",
+      "coordinates": { "lat": 12.9892, "lng": 80.2377 },
+      "is_online": false,
+      "aliases": [
+        "sac",
+        "iitm,sac",
+        "iitm sac",
+        "iitm, sac",
+        "student activities center",
+        "students activities center",
+        "student activity centre"
+      ]
+    },
+    "off_campus": {
+      "label": "IIITDM Kancheepuram (Off-Campus Partner)",
+      "coordinates": { "lat": 12.8395, "lng": 80.1376 },
+      "is_online": false,
+      "aliases": [
+        "iiitd kancheepuram",
+        "iiitdm kancheepuram",
+        "iiit kancheepuram",
+        "iiitdm"
+      ]
+    },
+    "kv_grounds_zone": {
+      "label": "KV Grounds, IIT Madras",
+      "coordinates": null,
+      "is_online": false,
+      "aliases": [
+        "kv grounds, iit madras",
+        "kv grounds"
+      ]
+    },
+    "mfl_zone": {
+      "label": "Materials Forming Lab (MFL)",
+      "coordinates": { "lat": 12.9925151, "lng": 80.2310729 },
+      "is_online": false,
+      "aliases": [
+        "materials forming lab (mfl)",
+        "materials forming lab"
+      ]
+    },
+    "chemistry_new_zone": {
+      "label": "Chemistry New Building",
+      "coordinates": { "lat": 12.988088099999999, "lng": 80.2319929 },
+      "is_online": false,
+      "aliases": [
+        "chemistry new building"
+      ]
+    },
+    "mps_zone": {
+      "label": "Material Processing Section (MPS)",
+      "coordinates": { "lat": 12.9910415, "lng": 80.2295525 },
+      "is_online": false,
+      "aliases": [
+        "material processing section (mps)",
+        "material processing section"
+      ]
+    },
+    "aero_mech_zone": {
+      "label": "Aerospace & Mechanical Sciences Zone",
+      "coordinates": { "lat": 12.9901, "lng": 80.2292 },
+      "is_online": false,
+      "aliases": [
+        "aerospace",
+        "aero",
+        "wind tunnel",
+        "mechanical",
+        "mech",
+        "machine design",
+        "thermodynamics",
+        "mds"
+      ]
+    },
+    "electrical_cs_zone": {
+      "label": "Electrical & Computer Sciences Zone (ESB/CS)",
+      "coordinates": { "lat": 12.9912, "lng": 80.2321 },
+      "is_online": false,
+      "aliases": [
+        "esb",
+        "electrical sciences block",
+        "cs block",
+        "cse",
+        "ee",
+        "electrical"
+      ]
+    },
+    "biotech_zone": {
+      "label": "Bhupat & Jyoti Mehta School of Biosciences",
+      "coordinates": { "lat": 12.9906, "lng": 80.2281 },
+      "is_online": false,
+      "aliases": [
+        "biotech",
+        "biotechnology",
+        "biosciences",
+        "bt block"
+      ]
+    },
+    "crc_icsr_zone": {
+      "label": "CRC / IC&SR Zone",
+      "coordinates": { "lat": 12.9922, "lng": 80.2315 },
+      "is_online": false,
+      "aliases": [
+        "crc",
+        "icsr",
+        "ic&sr",
+        "central lecture theatre",
+        "clt",
+        "oat",
+        "open air theatre"
+      ]
+    },
+    "unknown": {
+      "label": "Campus Venue TBD",
+      "coordinates": null,
+      "is_online": false,
+      "aliases": []
+    }
+  }
+}
+

@@ -155,6 +155,9 @@ class Settings(BaseSettings):
     cache_backend: Literal["memory", "redis"] = Field(
         default="memory", validation_alias="CACHE_BACKEND"
     )
+    accuracy_profile: Literal["fast", "max"] = Field(
+        default="fast", validation_alias="ACCURACY_PROFILE"
+    )
     redis_url: str = Field(
         default="redis://localhost:6379/0", validation_alias="REDIS_URL"
     )
