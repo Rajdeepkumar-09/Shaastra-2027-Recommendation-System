@@ -27,8 +27,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.config import IST, MAX_SAME_CATEGORY_PER_RAIL, MMR_LAMBDA, resolve_device, settings
-from src.models.build_cf import compute_cf_and_stats
+from src.config import (
+    IST,
+    MAX_SAME_CATEGORY_PER_RAIL,
+    MMR_LAMBDA,
+    RECENCY_DECAY_LAMBDA_DAYS,
+    resolve_device,
+    settings,
+)
 from src.models.build_index import load_catalog
 from src.models.embedder import SentenceTransformerEmbedder
 from src.models.retriever import SemanticRetriever
@@ -235,6 +241,8 @@ def _score_slice_a_all_items_loo(
     now: datetime,
     n_bootstrap: int = 1000,
     seed: int = 42,
+    pooling_mode: str = "mean",
+    pooling_tau: float = 0.1,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Slice A: Leak-free all-items LOO with pre-MMR/post-MMR & Head/Long-Tail splits."""
     cat_by_id = {i.item_id: i for i in catalog}
@@ -308,7 +316,11 @@ def _score_slice_a_all_items_loo(
         deduped["_ts_sort"].astype(float),
     ):
         w_norm = max(0.0, w_v / 10.0)
-        decay = math.exp(-0.05 * max((now_ts - ts_v) / 86400.0, 0.0)) if ts_v != float("-inf") else 1.0
+        decay = (
+            math.exp(-RECENCY_DECAY_LAMBDA_DAYS * max((now_ts - ts_v) / 86400.0, 0.0))
+            if ts_v != float("-inf")
+            else 1.0
+        )
         t_contrib = w_v * decay
         baskets_full[uid_v][iid_v] = (w_norm, t_contrib, conf_v)
         sq_sum_full[iid_v] += w_norm * w_norm
@@ -378,12 +390,22 @@ def _score_slice_a_all_items_loo(
             candidates = [iid for iid in all_open_sorted if iid not in seed_weights]
             total_seed_w = sum(seed_weights.values())
 
+            mi_scores: dict[str, dict[str, float]] = {}
+            if pooling_mode in {"max", "lse"}:
+                mi_scores = retriever.score_candidates_multi_interest(
+                    seed_weights, candidates, tau=pooling_tau
+                )
+            mi_key = "sim_max" if pooling_mode == "max" else "sim_lse"
+
             hyb_scored: list[tuple[str, float]] = []
             pop_scored: list[tuple[str, float]] = []
             breakdown_by_id: dict[str, dict[str, float]] = {}
 
             for cid in candidates:
-                sem = float(emb_matrix[pos_map[cid]] @ uvec) if cid in pos_map else 0.0
+                if pooling_mode in {"max", "lse"}:
+                    sem = mi_scores[cid][mi_key]
+                else:
+                    sem = float(emb_matrix[pos_map[cid]] @ uvec) if cid in pos_map else 0.0
                 s_sem_clamped = min(1.0, max(0.0, sem))
 
                 sq_c = sq_h if cid == held_out else sq_sum_full.get(cid, 0.0)
@@ -533,6 +555,9 @@ def _score_slice_b_zeroclick(
     now: datetime,
     n_bootstrap: int = 1000,
     seed: int = 42,
+    profile: str = "fast",
+    bm25: Any | None = None,
+    use_bm25: bool = False,
 ) -> dict[str, Any]:
     """Slice B: Zero-Click Profile Eval (User.csv attributes ONLY, no history)."""
     if not user_csv_path.exists() or embedder is None:
@@ -579,23 +604,10 @@ def _score_slice_b_zeroclick(
     conf["resolved_uid"] = conf["user_id"].map(lambda u: email_to_sid.get(u, u))
     conf = conf.drop_duplicates(subset=["resolved_uid", "item_id"])
 
-    # Global popularity order over open workshops
-    pop_counts = Counter(conf["item_id"].astype(str))
-    max_pop = max(pop_counts.values(), default=1)
-    pop_order = sorted(open_ws_ids, key=lambda iid: (-pop_counts.get(iid, 0), iid))
-
+    # Global popularity counts over open workshops (subtract uid's own rows per user for LOO)
+    cat_by_id = {i.item_id: i for i in catalog}
+    pop_counts_global = Counter(conf["item_id"].astype(str))
     user_targets = conf.groupby("resolved_uid")["item_id"].apply(set).to_dict()
-    base_cf = CFArtifacts(
-        cooccurrence={},
-        item_stats={
-            iid: {
-                "confirmed_unique_users": float(pop_counts.get(iid, 0)),
-                "trending_score": float(pop_counts.get(iid, 0) / max_pop),
-            }
-            for iid in open_ws_ids
-        },
-    )
-    scorer = HybridScorer(base_cf)
 
     hyb_hr5: list[float] = []
     hyb_ndcg5: list[float] = []
@@ -611,6 +623,7 @@ def _score_slice_b_zeroclick(
         if not prof or not targets:
             continue
         role = map_user_class_to_role(prof["class"] or None)
+        is_max = profile == "max"
         uvec, mode = retriever.build_user_vector(
             embedder=embedder,
             interests=(),
@@ -618,26 +631,83 @@ def _score_slice_b_zeroclick(
             specialization=prof["specialization"] or None,
             course=prof["course"] or None,
             profession=prof["profession"] or None,
+            user_class=prof["class"] or None,
+            year_of_graduation=prof["yearOfGraduation"] or None,
             interactions=(),
+            use_query_prefix=is_max,
+            use_normalized_profile=is_max,
         )
         if uvec is None or mode != "zero_click_profile":
             continue
 
+        # Leave-one-user-out popularity counts & school guardrail
+        loo_counts = {
+            iid: max(0, pop_counts_global.get(iid, 0) - (1 if iid in targets else 0))
+            for iid in open_ws_ids
+        }
+        max_pop = max(loo_counts.values(), default=1) or 1
+        allowed_open = {
+            iid
+            for iid in open_ws_ids
+            if not (
+                role in {Role.COLLEGE_STUDENT, Role.INDUSTRY}
+                and cat_by_id[iid].audience.value == "school"
+            )
+        }
+        pop_order_loo = sorted(allowed_open, key=lambda iid: (-loo_counts.get(iid, 0), iid))
+        loo_cf = CFArtifacts(
+            cooccurrence={},
+            item_stats={
+                iid: {
+                    "confirmed_unique_users": float(loo_counts.get(iid, 0)),
+                    "trending_score": float(loo_counts.get(iid, 0) / max_pop),
+                }
+                for iid in open_ws_ids
+            },
+        )
+        scorer = HybridScorer(loo_cf)
+
         # Hide all interactions & enforce basic audience guardrail
         hits = retriever.search(uvec, verticals={Vertical.WORKSHOP})
+        filtered_hits = [(item, float(sem)) for item, sem in hits if item.item_id in allowed_open]
+        if is_max and use_bm25 and bm25 is not None and filtered_hits:
+            from src.etl.normalize_profile import normalize_user_profile
+            from src.models.bm25_retriever import rrf_fuse, scores_to_ranks
+
+            norm = normalize_user_profile(
+                specialization=prof["specialization"] or None,
+                course=prof["course"] or None,
+                profession=prof["profession"] or None,
+                user_class=prof["class"] or None,
+                year_of_graduation=prof["yearOfGraduation"] or None,
+            )
+            q_text = " ".join(
+                p for p in (norm.query_text, prof["specialization"], prof["course"], prof["profession"]) if p
+            )
+            cand_ids = [item.item_id for item, _ in filtered_hits]
+            bm25_scores = bm25.score_query(q_text, cand_ids)
+            if any(v > 0.0 for v in bm25_scores.values()):
+                dense_scores = {item.item_id: sem for item, sem in filtered_hits}
+                fused = rrf_fuse(
+                    scores_to_ranks(dense_scores),
+                    scores_to_ranks(bm25_scores),
+                    k=60,
+                )
+                max_rrf = max(fused.values(), default=1.0) or 1.0
+                filtered_hits = [
+                    (item, 0.75 * max(0.0, sem) + 0.25 * (fused.get(item.item_id, 0.0) / max_rrf))
+                    for item, sem in filtered_hits
+                ]
+
         scored: list[tuple[str, float]] = []
-        for item, sem in hits:
-            if item.item_id not in open_ws_ids:
-                continue
-            if role in {Role.COLLEGE_STUDENT, Role.INDUSTRY} and item.audience.value == "school":
-                continue
+        for item, sem in filtered_hits:
             h_score = scorer.score_item(item.item_id, semantic_score=sem, seed_item_weights={})
             scored.append((item.item_id, h_score))
         scored.sort(key=lambda x: (-x[1], x[0]))
         hyb_ranked = [iid for iid, _ in scored]
 
         mh = _set_metrics_at_5(hyb_ranked, targets)
-        mp = _set_metrics_at_5(pop_order, targets)
+        mp = _set_metrics_at_5(pop_order_loo, targets)
         hyb_hr5.append(mh["hr5"])
         hyb_ndcg5.append(mh["ndcg5"])
         hyb_rec5.append(mh["recall5"])
@@ -894,25 +964,57 @@ def run_part2_evaluation(
     interactions_path: Path = settings.interactions_path,
     user_csv_path: Path = Path("data/anonymized/User.csv"),
     artifacts_dir: Path = settings.artifacts_dir,
+    max_artifacts_dir: Path | None = None,
     personas_path: Path = GRADED_PERSONAS_PATH,
     report_path: Path = REPORT_OUT_PATH,
     ablation_log_path: Path = ABLATION_LOG_PATH,
+    model_name: str | None = None,
+    embedder_override: Any | None = None,
+    retriever_override: SemanticRetriever | None = None,
+    bm25_override: Any | None = None,
+    use_bm25: bool = False,
+    pooling_mode: str = "mean",
+    pooling_tau: float = 0.1,
 ) -> dict[str, Any]:
     eval_now = datetime.fromisoformat(now_iso)
     if eval_now.tzinfo is None:
         eval_now = eval_now.replace(tzinfo=IST)
 
     catalog = load_catalog(catalog_path)
-    retriever = SemanticRetriever.load(catalog, artifacts_dir)
+    idx_dir = (
+        max_artifacts_dir
+        if (profile == "max" and max_artifacts_dir is not None)
+        else (artifacts_dir / "max" if profile == "max" else artifacts_dir)
+    )
+    retriever = (
+        retriever_override
+        if retriever_override is not None
+        else SemanticRetriever.load(catalog, idx_dir)
+    )
     cf = load_cf_artifacts(artifacts_dir)
-    fallback = load_fallback_trending(artifacts_dir / "fallback_trending.json")
+    fb_path = idx_dir / "fallback_trending.json"
+    if not fb_path.exists():
+        fb_path = artifacts_dir / "fallback_trending.json"
+    fallback = load_fallback_trending(fb_path)
     interactions_df = pd.read_parquet(interactions_path)
 
-    embedder: SentenceTransformerEmbedder | None = None
-    if use_embedder:
+    bm25 = bm25_override
+    if profile == "max" and bm25 is None and (idx_dir / "bm25_index.pkl").exists():
+        from src.models.bm25_retriever import BM25Retriever
+
+        bm25 = BM25Retriever.load(idx_dir / "bm25_index.pkl")
+
+    embedder: Any | None = embedder_override
+    if embedder is None and use_embedder:
+        use_model = model_name or settings.embedding_model
+        meta_path = idx_dir / "model_meta.json"
+        if profile == "max" and model_name is None and meta_path.exists():
+            use_model = json.loads(meta_path.read_text(encoding="utf-8")).get("model_name", use_model)
         embedder = SentenceTransformerEmbedder(
-            model_name=settings.embedding_model,
+            model_name=use_model,
             device=resolve_device(),
+            use_fp16_on_cuda=(profile == "max"),
+            batch_size=16,
         )
         embedder.encode(["warmup"])
 
@@ -923,14 +1025,35 @@ def run_part2_evaluation(
         fallback_trending=fallback,
         cf_artifacts=cf,
         cache=MemoryCache(),
+        accuracy_profile=profile,
+        bm25_retriever=bm25,
+        use_bm25=use_bm25,
+        pooling_mode=pooling_mode,
+        pooling_tau=pooling_tau,
     )
 
     slice_a, worst_misses = _score_slice_a_all_items_loo(
-        catalog, retriever, interactions_df, now=eval_now, n_bootstrap=bootstrap_samples, seed=seed
+        catalog,
+        retriever,
+        interactions_df,
+        now=eval_now,
+        n_bootstrap=bootstrap_samples,
+        seed=seed,
+        pooling_mode=(pooling_mode if profile == "max" else "mean"),
+        pooling_tau=pooling_tau,
     )
     slice_b = _score_slice_b_zeroclick(
-        catalog, retriever, embedder, interactions_df, user_csv_path,
-        now=eval_now, n_bootstrap=bootstrap_samples, seed=seed,
+        catalog,
+        retriever,
+        embedder,
+        interactions_df,
+        user_csv_path,
+        now=eval_now,
+        n_bootstrap=bootstrap_samples,
+        seed=seed,
+        profile=profile,
+        bm25=bm25,
+        use_bm25=(use_bm25 if profile == "max" else False),
     )
     slice_c = _score_slice_c_graded_personas(
         service, personas_path, now=eval_now, n_bootstrap=bootstrap_samples, seed=seed
@@ -991,6 +1114,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-embedder", action="store_true")
     parser.add_argument("--skip-log", action="store_true")
+    parser.add_argument("--max-artifacts-dir", type=Path, default=None)
+    parser.add_argument("--model", default=None)
+    parser.add_argument("--use-bm25", action="store_true")
+    parser.add_argument("--pooling", choices=["mean", "max", "lse"], default="mean")
+    parser.add_argument("--tau", type=float, default=0.1)
     args = parser.parse_args(argv)
 
     report = run_part2_evaluation(
@@ -1001,6 +1129,11 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
         use_embedder=not args.no_embedder,
         skip_log=args.skip_log,
+        max_artifacts_dir=args.max_artifacts_dir,
+        model_name=args.model,
+        use_bm25=args.use_bm25,
+        pooling_mode=args.pooling,
+        pooling_tau=args.tau,
     )
 
     sa = report["slice_a_warm_workshops_loo"]

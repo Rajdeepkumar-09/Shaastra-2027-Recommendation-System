@@ -21,6 +21,7 @@ from src.config import IST, Settings
 from src.models.build_cf import compute_cf_and_stats
 from src.models.embedder import l2_normalize
 from src.models.retriever import SemanticRetriever
+from src.ranking.constraints import evaluate_item
 from src.schemas.api import HomeRecommendRequest
 from src.schemas.catalog import CatalogItem
 from src.schemas.common import RegistrationStatus, Vertical
@@ -156,3 +157,18 @@ def test_graded_personas_schema_and_catalog_validity() -> None:
                         assert dl > now, f"Expired positive {item_id} in {pid}"
                     if req.role.value in {"college_student", "industry"}:
                         assert item.audience.value != "school", f"School item positively graded for {req.role} in {pid}"
+                    if req.attending_days:
+                        ev = evaluate_item(
+                            item,
+                            role=req.role,
+                            registered_item_ids=set(),
+                            cart_or_pending_ids=set(),
+                            confirmed_intervals=[],
+                            catalog_by_id=cat_by_id,
+                            attending_days=set(req.attending_days),
+                            now=now,
+                        )
+                        assert ev.allowed, (
+                            f"Positive item {item_id} ({item.title}) fails attending_days {req.attending_days} "
+                            f"in {pid}: {ev.reject_reason}"
+                        )

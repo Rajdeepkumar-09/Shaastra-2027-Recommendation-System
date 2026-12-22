@@ -121,7 +121,7 @@ _DEGREE_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(?:ph[-.\s]*d|doctorate|doctoral)\b", re.I), "PhD"),
     (
         re.compile(
-            r"\b(?:dual\s*degree|b[-.\s]*tech[-+/\s]+m[-.\s]*tech|bs[-+/\s]+ms)\b",
+            r"\b(?:dual\s*degree|b[-.\s]*tech[-+/\s]+m[-.\s]*tech|b\.?s\.?[-+/\s]+m\.?s\.?)\b",
             re.I,
         ),
         "Dual Degree",
@@ -129,7 +129,8 @@ _DEGREE_RULES: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
             r"(?:\b(?:m[-.\s]*tech|mtech|master\s+of\s+technology)\b|"
-            r"^(?:m\.?\s*e\.?)(?:\s+(?:in|of)\b|\s*[/(-]|$))",
+            r"^(?:m\.e\.?|m\s+e)(?:\s+|$)|"
+            r"^(?:m\.?\s*e\.?)(?:\s+(?:in|of|cs|cse|ece|eee|ee|me|ce|ae|it|ai|ds|bt|che|civil|mech|computer|electrical|electronics|aerospace|chemical|biotech|information)\b|\s*[/(-]|$))",
             re.I,
         ),
         "M.Tech",
@@ -139,12 +140,20 @@ _DEGREE_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(?:mba|pgdm|master\s+of\s+business)\b", re.I), "MBA"),
     (re.compile(r"\b(?:mca|master\s+of\s+computer)\b", re.I), "MCA"),
     (re.compile(r"\b(?:m[-.\s]*des|mdes)\b", re.I), "M.Des"),
-    (re.compile(r"\b(?:m\.a\.?|master\s+of\s+arts)\b", re.I), "M.A."),
+    (
+        re.compile(
+            r"(?:\b(?:m\.a\.?|master\s+of\s+arts)\b|"
+            r"^(?:m\.?\s*a\.?)(?:\s+(?:in|of)\b|\s*[/(-]|$))",
+            re.I,
+        ),
+        "M.A.",
+    ),
     (re.compile(r"\b(?:m[-.\s]*com|mcom)\b", re.I), "M.Com"),
     (
         re.compile(
             r"(?:\b(?:b[-.\s]*tech|btech|bachelor\s+of\s+technology|bachelor\s+of\s+engineering)\b|"
-            r"^(?:b\.?\s*e\.?)(?:\s+(?:in|of)\b|\s*[/(-]|$))",
+            r"^(?:b\.e\.?|b\s+e)(?:\s+|$)|"
+            r"^(?:b\.?\s*e\.?)(?:\s+(?:in|of|cs|cse|ece|eee|ee|me|ce|ae|it|ai|ds|bt|che|civil|mech|computer|electrical|electronics|aerospace|chemical|biotech|information)\b|\s*[/(-]|$))",
             re.I,
         ),
         "B.Tech",
@@ -152,7 +161,8 @@ _DEGREE_RULES: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
             r"(?:\b(?:b[-.\s]*sc|bsc|bachelor\s+of\s+science)\b|"
-            r"^(?:b\.?\s*s\.?)(?:\s+(?:in|of)\b|\s*[/(-]|$))",
+            r"^(?:b\.s\.?|b\s+s)(?:\s+|$)|"
+            r"^(?:b\.?\s*s\.?)(?:\s+(?:in|of|data|computer|electronic|electronics|physics|math|mathematics|bio|biology|chemistry|ai|cs|ds)\b|\s*[/(-]|$))",
             re.I,
         ),
         "B.Sc",
@@ -162,7 +172,14 @@ _DEGREE_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(?:b[-.\s]*com|bcom)\b", re.I), "B.Com"),
     (re.compile(r"\b(?:b[-.\s]*des|bdes)\b", re.I), "B.Des"),
     (re.compile(r"\b(?:b[-.\s]*arch|barch)\b", re.I), "B.Arch"),
-    (re.compile(r"\b(?:b\.a\.?|bachelor\s+of\s+arts)\b", re.I), "B.A."),
+    (
+        re.compile(
+            r"(?:\b(?:b\.a\.?|bachelor\s+of\s+arts)\b|"
+            r"^(?:b\.?\s*a\.?)(?:\s+(?:in|of)\b|\s*[/(-]|$))",
+            re.I,
+        ),
+        "B.A.",
+    ),
     (re.compile(r"\b(?:diploma)\b", re.I), "Diploma"),
 ]
 
@@ -175,7 +192,7 @@ def _clean_text(val: str | None) -> str:
     if not val:
         return ""
     s = str(val).strip()
-    if s.lower() in {"nan", "null", "none", "na", "n/a", "-", "nil"}:
+    if s.lower() in {"nan", "null", "none", "na", "n/a", "-", "nil", "0"}:
         return ""
     return re.sub(r"[_/,;|]+", " ", s.lower()).strip()
 
@@ -183,7 +200,7 @@ def _clean_text(val: str | None) -> str:
 def normalize_degree(course: str | None) -> str:
     """Normalize messy degree strings (`btech`, `B.E.`, `BE`, `m.sc`) into canonical labels."""
     raw = str(course or "").strip()
-    if not raw or raw.lower() in {"nan", "null", "none", "na", "n/a", "-", "nil"}:
+    if not raw or raw.lower() in {"nan", "null", "none", "na", "n/a", "-", "nil", "0"}:
         return ""
     for pattern, canonical in _DEGREE_RULES:
         if pattern.search(raw):

@@ -173,21 +173,44 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifacts-dir", type=Path, default=settings.artifacts_dir)
     parser.add_argument("--model", default=settings.embedding_model)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--profile", choices=["fast", "max"], default="fast")
+    parser.add_argument("--enriched", type=Path, default=Path("data/processed/catalog_enriched.json"))
     args = parser.parse_args(argv)
 
     device = resolve_device(args.device)
     catalog = load_catalog(args.catalog)
+
+    enriched_by_id = None
+    target_dir = args.artifacts_dir
+    use_prefix = False
+    if args.profile == "max":
+        from src.etl.enrich_catalog import load_enriched_catalog
+        from src.models.bm25_retriever import BM25Retriever
+
+        enriched_by_id = load_enriched_catalog(args.enriched)
+        if args.artifacts_dir == settings.artifacts_dir:
+            target_dir = settings.artifacts_dir / "max"
+        use_prefix = True
+
+        bm25 = BM25Retriever.from_catalog(catalog, enriched_by_id=enriched_by_id)
+        bm25.save(target_dir / "bm25_index.pkl")
+
     embedder = SentenceTransformerEmbedder(model_name=args.model, device=device)
-    retriever = SemanticRetriever.from_catalog(catalog, embedder)
-    retriever.save(args.artifacts_dir)
+    retriever = SemanticRetriever.from_catalog(
+        catalog,
+        embedder,
+        enriched_by_id=enriched_by_id,
+        use_passage_prefix=use_prefix,
+    )
+    retriever.save(target_dir)
 
     fallback = build_fallback_trending(catalog, args.interactions)
-    fallback_path = args.artifacts_dir / "fallback_trending.json"
+    fallback_path = target_dir / "fallback_trending.json"
     fallback_path.write_text(json.dumps(fallback, indent=2), encoding="utf-8")
 
     print(
         f"Indexed {retriever.index.ntotal} non-passport items on device={device} "
-        f"(model={args.model}, dim={embedder.dimension}) -> {args.artifacts_dir}"
+        f"(profile={args.profile}, model={args.model}, dim={embedder.dimension}) -> {target_dir}"
     )
     return 0
 

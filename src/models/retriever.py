@@ -135,6 +135,7 @@ class SemanticRetriever:
         embedder: TextEmbedder,
         *,
         enriched_by_id: dict[str, object] | None = None,
+        use_passage_prefix: bool = False,
     ) -> SemanticRetriever:
         """Build a fresh FAISS IndexFlatIP excluding Passport and Merch items."""
         retrievable = [item for item in catalog if item.vertical in RETRIEVABLE_VERTICALS]
@@ -142,7 +143,10 @@ class SemanticRetriever:
             build_item_text(item, enriched_by_id.get(item.item_id) if enriched_by_id else None)
             for item in retrievable
         ]
-        embeddings = embedder.encode(texts)
+        if use_passage_prefix and hasattr(embedder, "encode_passages"):
+            embeddings = embedder.encode_passages(texts)
+        else:
+            embeddings = embedder.encode(texts)
         if embeddings.shape[0] == 0:
             dim = embedder.dimension
             index = faiss.IndexFlatIP(dim)
@@ -194,8 +198,13 @@ class SemanticRetriever:
         specialization: str | None = None,
         course: str | None = None,
         profession: str | None = None,
+        user_class: str | None = None,
+        year_of_graduation: str | int | None = None,
+        school_class: str | None = None,
         interactions: Iterable[InteractionSignal] = (),
         recency_lambda: float = RECENCY_DECAY_LAMBDA_HOURS,
+        use_query_prefix: bool = False,
+        use_normalized_profile: bool = False,
     ) -> tuple[np.ndarray | None, str]:
         """Build a dynamic L2-normalized user vector and return `(vector_or_none, signal_mode)`.
 
@@ -205,7 +214,8 @@ class SemanticRetriever:
         Priority:
         1. Active session / confirmed non-passport interactions.
         2. Explicit onboarding interests (+ optional role/profile terms).
-        3. Zero-click cold-start profile text (`specialization + course + profession`).
+        3. Zero-click User.csv profile text (`specialization + course + profession`,
+           or `normalize_user_profile().query_text` when `use_normalized_profile=True`).
         4. None -> caller uses curated/trending fallback.
         """
         # 1. Deduplicate interactions per item_id keeping MAX weight (ties broken by recency)
@@ -245,9 +255,27 @@ class SemanticRetriever:
         if embedder is None:
             return None, "fallback_trending"
 
+        def _enc(texts: list[str]) -> np.ndarray:
+            if use_query_prefix and hasattr(embedder, "encode_queries"):
+                return embedder.encode_queries(texts)
+            return embedder.encode(texts)
+
         # 2. Onboarding interests
         clean_interests = [s.strip() for s in interests if s and s.strip()]
         if clean_interests:
+            if use_normalized_profile:
+                from src.etl.normalize_profile import normalize_user_profile
+
+                norm = normalize_user_profile(
+                    specialization=specialization,
+                    course=course,
+                    profession=profession,
+                    user_class=user_class or role,
+                    year_of_graduation=year_of_graduation,
+                    school_class=school_class,
+                    interests=clean_interests,
+                )
+                return l2_normalize(_enc([norm.query_text])[0]), "onboarding_chips"
             query_parts = list(clean_interests)
             if specialization and specialization.strip():
                 query_parts.append(specialization.strip())
@@ -255,18 +283,31 @@ class SemanticRetriever:
                 query_parts.append(course.strip())
             if role and role.strip():
                 query_parts.append(role.replace("_", " ").strip())
-            vecs = embedder.encode(query_parts)
+            vecs = _enc(query_parts)
             return l2_normalize(vecs.mean(axis=0)), "onboarding_chips"
 
-        # 3. Zero-click User.csv profile text (specialization + course + profession)
+        # 3. Zero-click User.csv profile text
         profile_parts = [
             p.strip()
             for p in (specialization or "", course or "", profession or "")
             if p and p.strip()
         ]
-        if profile_parts:
-            profile_text = " | ".join(profile_parts)
-            vec = embedder.encode([profile_text])[0]
+        if profile_parts or (use_normalized_profile and (year_of_graduation or school_class)):
+            if use_normalized_profile:
+                from src.etl.normalize_profile import normalize_user_profile
+
+                norm = normalize_user_profile(
+                    specialization=specialization,
+                    course=course,
+                    profession=profession,
+                    user_class=user_class or role,
+                    year_of_graduation=year_of_graduation,
+                    school_class=school_class,
+                )
+                vec = _enc([norm.query_text])[0]
+            else:
+                profile_text = " | ".join(profile_parts)
+                vec = _enc([profile_text])[0]
             return l2_normalize(vec), "zero_click_profile"
 
         # 4. Pure cold-start -> fall back to curated trending
@@ -312,3 +353,67 @@ class SemanticRetriever:
         results = self.search(self.embeddings[pos], verticals=verticals)
         filtered = [(item, score) for item, score in results if item.item_id != item_id]
         return filtered[:top_k] if top_k is not None else filtered
+
+    def score_candidates_multi_interest(
+        self,
+        seed_weights: dict[str, float],
+        candidate_ids: Iterable[str],
+        *,
+        tau: float = 0.1,
+    ) -> dict[str, dict[str, float]]:
+        """Compute per-seed multi-interest similarities (`sim_mean`, `sim_max`, `sim_lse`).
+
+        Avoids collapsing multi-topic users into a single mean vector.
+        Uses exact normalized recency-decayed weights `w_tilde`:
+          - `sim_mean` = sum(w_tilde_s * cos(e_s, e_j))
+          - `sim_max`  = max_s(cos(e_s, e_j))
+          - `sim_lse`  = tau * log(sum(w_tilde_s * exp(cos(e_s, e_j) / tau)))
+        """
+        valid_seeds = [
+            (sid, float(w))
+            for sid, w in seed_weights.items()
+            if float(w) > 0.0 and sid in self.item_id_to_pos
+        ]
+        cand_list = list(candidate_ids)
+        if not valid_seeds or not cand_list:
+            return {
+                cid: {"sim_mean": 0.0, "sim_max": 0.0, "sim_lse": 0.0}
+                for cid in cand_list
+            }
+
+        seed_pos = [self.item_id_to_pos[sid] for sid, _ in valid_seeds]
+        raw_w = np.asarray([w for _, w in valid_seeds], dtype=np.float64)
+        w_norm = raw_w / raw_w.sum()
+        seed_embs = self.embeddings[seed_pos].astype(np.float64)  # (S, D)
+
+        eff_tau = max(1e-4, float(tau))
+        log_w = np.log(np.maximum(w_norm, 1e-12))
+
+        present_ids = [cid for cid in cand_list if cid in self.item_id_to_pos]
+        out: dict[str, dict[str, float]] = {
+            cid: {"sim_mean": 0.0, "sim_max": 0.0, "sim_lse": 0.0}
+            for cid in cand_list
+        }
+        if not present_ids:
+            return out
+
+        cand_pos = [self.item_id_to_pos[cid] for cid in present_ids]
+        cand_embs = self.embeddings[cand_pos].astype(np.float64)  # (C, D)
+        sim_mat = cand_embs @ seed_embs.T  # (C, S), cosine similarities in [-1, 1]
+
+        sim_mean_arr = sim_mat @ w_norm
+        sim_max_arr = sim_mat.max(axis=1)
+
+        scaled = sim_mat / eff_tau + log_w[None, :]
+        row_max = scaled.max(axis=1, keepdims=True)
+        sim_lse_arr = eff_tau * (
+            row_max[:, 0] + np.log(np.exp(scaled - row_max).sum(axis=1))
+        )
+
+        for idx, cid in enumerate(present_ids):
+            out[cid] = {
+                "sim_mean": float(sim_mean_arr[idx]),
+                "sim_max": float(sim_max_arr[idx]),
+                "sim_lse": float(sim_lse_arr[idx]),
+            }
+        return out

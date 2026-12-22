@@ -93,6 +93,11 @@ class RecommendationService:
         lambda_mmr: float = MMR_LAMBDA,
         max_same_category: int = MAX_SAME_CATEGORY_PER_RAIL,
         retrieval_timeout_seconds: float = RETRIEVAL_TIMEOUT_SECONDS,
+        accuracy_profile: str = "fast",
+        bm25_retriever: Any | None = None,
+        use_bm25: bool = False,
+        pooling_mode: str = "mean",
+        pooling_tau: float = 0.1,
     ) -> None:
         self.catalog = catalog
         self.catalog_by_id: dict[str, CatalogItem] = {item.item_id: item for item in catalog}
@@ -105,6 +110,11 @@ class RecommendationService:
         self.lambda_mmr = lambda_mmr
         self.max_same_category = max_same_category
         self.retrieval_timeout_seconds = retrieval_timeout_seconds
+        self.accuracy_profile = accuracy_profile
+        self.bm25_retriever = bm25_retriever
+        self.use_bm25 = use_bm25
+        self.pooling_mode = pooling_mode
+        self.pooling_tau = pooling_tau
 
         # Precompute once at init instead of rebuilding 3x per /home request
         self._embeddings_by_id: dict[str, np.ndarray] | None = (
@@ -199,6 +209,7 @@ class RecommendationService:
     ) -> tuple[object | None, str]:
         if self.retriever is None:
             return None, "fallback_trending"
+        is_max = self.accuracy_profile == "max"
         try:
             return self.retriever.build_user_vector(
                 embedder=self.embedder,
@@ -208,9 +219,26 @@ class RecommendationService:
                 course=req.course,
                 profession=req.profession,
                 interactions=interactions,
+                use_query_prefix=is_max,
+                use_normalized_profile=is_max,
             )
         except Exception:
             return None, "fallback_error"
+
+    def _build_bm25_query(self, req: HomeRecommendRequest, signal_mode: str) -> str:
+        parts: list[str] = []
+        if signal_mode == "interaction_vector":
+            for iid in req.registered_item_ids:
+                item = self.catalog_by_id.get(iid)
+                if item is not None:
+                    parts.append(item.title)
+                    parts.append(item.category)
+        if req.interests:
+            parts.extend(req.interests)
+        for val in (req.specialization, req.course, req.profession):
+            if val and val.strip():
+                parts.append(val.strip())
+        return " ".join(parts).strip()
 
     def _retrieve_ranked_for_vertical(
         self,
@@ -226,6 +254,34 @@ class RecommendationService:
         t0 = time.perf_counter()
         try:
             hits = self.retriever.search(user_vec, verticals={vertical})
+            if (
+                self.accuracy_profile == "max"
+                and self.use_bm25
+                and self.bm25_retriever is not None
+                and hits
+            ):
+                from src.models.bm25_retriever import rrf_fuse, scores_to_ranks
+
+                q_text = self._build_bm25_query(req, signal_mode)
+                cand_ids = [item.item_id for item, _ in hits]
+                bm25_scores = self.bm25_retriever.score_query(q_text, cand_ids)
+                if any(v > 0.0 for v in bm25_scores.values()):
+                    dense_scores = {item.item_id: float(s) for item, s in hits}
+                    fused = rrf_fuse(
+                        scores_to_ranks(dense_scores),
+                        scores_to_ranks(bm25_scores),
+                        k=60,
+                    )
+                    max_rrf = max(fused.values(), default=1.0) or 1.0
+                    hits = [
+                        (
+                            item,
+                            0.75 * max(0.0, float(s)) + 0.25 * (fused.get(item.item_id, 0.0) / max_rrf),
+                        )
+                        for item, s in hits
+                    ]
+                    hits.sort(key=lambda x: (-x[1], x[0].item_id))
+
             if (time.perf_counter() - t0) > self.retrieval_timeout_seconds:
                 return self._fallback_candidates(vertical), "fallback_timeout"
             return hits, signal_mode
@@ -265,6 +321,20 @@ class RecommendationService:
         )
         slot_iso_date = slot_window[0].date().isoformat() if slot_window is not None else None
 
+        mi_scores: dict[str, dict[str, float]] = {}
+        if (
+            self.accuracy_profile == "max"
+            and self.pooling_mode in {"max", "lse"}
+            and seed_weights
+            and self.retriever is not None
+        ):
+            mi_scores = self.retriever.score_candidates_multi_interest(
+                seed_weights,
+                [item.item_id for item, _ in candidates],
+                tau=self.pooling_tau,
+            )
+        mi_key = "sim_max" if self.pooling_mode == "max" else "sim_lse"
+
         items_out: list[RecommendedItem] = []
         for item, raw_score in candidates:
             res = evaluate_item(
@@ -281,15 +351,20 @@ class RecommendationService:
             if not res.allowed:
                 continue
 
+            eff_sem = (
+                mi_scores[item.item_id][mi_key]
+                if item.item_id in mi_scores
+                else float(raw_score)
+            )
             if use_hybrid:
                 base_score = self.scorer.score_item(
                     item.item_id,
-                    semantic_score=float(raw_score),
+                    semantic_score=eff_sem,
                     seed_item_weights=seed_weights,
                     fallback_trending_score=self._fallback_score_map.get(item.item_id),
                 )
             else:
-                base_score = float(raw_score)
+                base_score = eff_sem
 
             multiplier = res.score_multiplier
             extra_tags = list(res.tags)
