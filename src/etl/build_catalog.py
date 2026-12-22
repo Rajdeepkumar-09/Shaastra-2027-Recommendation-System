@@ -73,6 +73,7 @@ def _match_workshop_domain(raw: str) -> WorkshopDomain:
 SCHOOL_ONLY_ITEM_IDS: frozenset[str] = frozenset(
     {
         "44e85017-b227-4c12-b13c-ff8479dd8a5d",  # MINDMAZE-SHAASTRA JUNIORS (up to class 12th)
+        "7a37d6a0-6ade-4b57-a3ff-6b647b67cb02",  # Robocap (Grades II to XII)
     }
 )
 

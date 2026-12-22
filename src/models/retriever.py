@@ -22,6 +22,7 @@ if hasattr(faiss, "omp_set_num_threads"):
     faiss.omp_set_num_threads(1)
 
 from src.config import CONFIRMED_DECAY_FLOOR, RECENCY_DECAY_LAMBDA_HOURS
+from src.etl.taxonomy import BRANCH_LABELS, CanonicalBranch
 from src.models.embedder import TextEmbedder, l2_normalize
 from src.schemas.catalog import CatalogItem
 from src.schemas.common import Vertical
@@ -52,11 +53,45 @@ def strip_embedding_boilerplate(text: str) -> str:
     cleaned = _PASSPORT_PORTAL_RE.sub(" ", cleaned)
     cleaned = re.sub(r"\bshaastra\b", " ", cleaned, flags=re.IGNORECASE)
     cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
+    cleaned = re.sub(r"\s+([,.;:])", r"\1", cleaned)
     return cleaned
 
 
-def build_item_text(item: CatalogItem) -> str:
-    """Canonical boilerplate-free text representation for semantic embedding."""
+def _format_branch_label(branch: object) -> str:
+    raw = branch.value if hasattr(branch, "value") else str(branch)
+    if raw in CanonicalBranch._value2member_map_:
+        label = BRANCH_LABELS.get(CanonicalBranch(raw))
+        if label:
+            return f"{label} ({raw})"
+    return raw
+
+
+def build_item_text(item: CatalogItem, enriched: object | None = None) -> str:
+    """Canonical boilerplate-free text representation for semantic embedding.
+
+    When `enriched` (an `EnrichedCatalogEntry`) is supplied (e.g. under
+    `ACCURACY_PROFILE=max`), builds a richer structured representation using
+    `clean_title`, `technical_summary`, `skills_taught`, `topics`,
+    `target_branches`, `difficulty`, and `ideal_attendee`.
+    When `enriched is None` (`ACCURACY_PROFILE=fast`), preserves Part 1 text verbatim.
+    """
+    if enriched is not None:
+        branches = ", ".join(
+            _format_branch_label(b) for b in getattr(enriched, "target_branches", [])
+        )
+        skills = ", ".join(getattr(enriched, "skills_taught", []))
+        topics = ", ".join(getattr(enriched, "topics", []))
+        diff = getattr(enriched, "difficulty", "")
+        diff_str = diff.value if hasattr(diff, "value") else str(diff)
+        clean_title = getattr(enriched, "clean_title", item.title)
+        summary = getattr(enriched, "technical_summary", "")
+        ideal = getattr(enriched, "ideal_attendee", "")
+        return (
+            f"{item.vertical.value} | {clean_title} | Branches: {branches} | "
+            f"Difficulty: {diff_str} | Topics: {topics} | Skills: {skills} | "
+            f"Audience: {ideal} | {summary}"
+        )
+
     tags_str = ", ".join(item.tags)
     clean_title = strip_embedding_boilerplate(item.title) or item.title
     clean_desc = strip_embedding_boilerplate(item.description)
@@ -98,10 +133,15 @@ class SemanticRetriever:
         cls,
         catalog: list[CatalogItem],
         embedder: TextEmbedder,
+        *,
+        enriched_by_id: dict[str, object] | None = None,
     ) -> SemanticRetriever:
         """Build a fresh FAISS IndexFlatIP excluding Passport and Merch items."""
         retrievable = [item for item in catalog if item.vertical in RETRIEVABLE_VERTICALS]
-        texts = [build_item_text(item) for item in retrievable]
+        texts = [
+            build_item_text(item, enriched_by_id.get(item.item_id) if enriched_by_id else None)
+            for item in retrievable
+        ]
         embeddings = embedder.encode(texts)
         if embeddings.shape[0] == 0:
             dim = embedder.dimension

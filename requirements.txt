@@ -1,0 +1,35 @@
+# Retrieval & Embeddings (PyTorch GPU / CUDA 12.8 for RTX 50-series Blackwell)
+# Install PyTorch CUDA wheel explicitly so pip does not overwrite it with a CPU wheel:
+#   uv pip install --index-url https://download.pytorch.org/whl/cu128 torch
+# Then install the remaining dependencies from PyPI:
+#   uv pip install -r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+# Core API & Validation (Pydantic v2)
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.3.0,<3.0.0
+
+# Data, ETL & Math
+pandas>=2.2.0,<3.0.0
+numpy>=1.26.0,<3.0.0
+scipy>=1.13.0,<2.0.0
+pyarrow>=16.0.0
+tzdata>=2024.1
+
+# Retrieval & Embeddings (CUDA PyTorch + faiss-cpu)
+torch>=2.7.0
+faiss-cpu>=1.8.0
+sentence-transformers>=3.0.0
+
+# Offline LLM Catalog Enrichment (Part 2)
+google-genai>=1.0.0
+
+# Caching & Persistence (optional Redis fallback to memory)
+redis>=5.0.0,<6.0.0
+
+# Testing & Load Testing
+pytest>=8.2.0,<9.0.0
+httpx>=0.27.0,<1.0.0
+locust>=2.29.0
