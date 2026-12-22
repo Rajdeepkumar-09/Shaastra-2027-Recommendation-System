@@ -46,11 +46,13 @@ def tokenize_technical(text: str) -> list[str]:
         if len(raw) == 1 and not raw.isdigit():
             continue
         tokens.append(raw)
-        # Also index slash components (e.g. "ai/ml" -> "ai/ml", "ai", "ml")
-        if "/" in raw:
-            for part in raw.split("/"):
-                if part and part not in _STOPWORDS and (len(part) > 1 or part.isdigit()):
-                    tokens.append(part)
+        # Also index slash and hyphen components (e.g. "ai/ml" -> "ai", "ml"; "full-stack" -> "full", "stack")
+        for sep in ("/", "-"):
+            if sep in raw:
+                for part in raw.split(sep):
+                    if part and part not in _STOPWORDS and (len(part) > 1 or part.isdigit()):
+                        if part != raw:
+                            tokens.append(part)
     return tokens
 
 
@@ -112,9 +114,18 @@ def rrf_fuse(
     return fused
 
 
-def scores_to_ranks(scores: Mapping[str, float]) -> dict[str, int]:
-    """Convert `{item_id: score}` (higher is better) to 1-indexed rank map."""
-    ordered = sorted(scores.items(), key=lambda x: (-x[1], x[0]))
+def scores_to_ranks(
+    scores: Mapping[str, float],
+    *,
+    drop_zero: bool = False,
+) -> dict[str, int]:
+    """Convert `{item_id: score}` (higher is better) to 1-indexed rank map.
+
+    When `drop_zero=True`, excludes items with `score <= 0.0` so non-matching
+    BM25 documents are never arbitrarily ranked by UUID alphabetical order.
+    """
+    filtered = [(iid, s) for iid, s in scores.items() if (s > 0.0 or not drop_zero)]
+    ordered = sorted(filtered, key=lambda x: (-x[1], x[0]))
     return {iid: rank for rank, (iid, _s) in enumerate(ordered, start=1)}
 
 

@@ -260,6 +260,18 @@ class SemanticRetriever:
                 return embedder.encode_queries(texts)
             return embedder.encode(texts)
 
+        def _role_to_user_class(r: str | None) -> str | None:
+            mapping = {
+                "school_student": "SCHOOL",
+                "industry": "PROFESSIONAL",
+                "college_student": "COLLEGE",
+                "general_public": None,
+            }
+            if not r:
+                return None
+            low = r.strip().lower()
+            return mapping[low] if low in mapping else r.strip().upper()
+
         # 2. Onboarding interests
         clean_interests = [s.strip() for s in interests if s and s.strip()]
         if clean_interests:
@@ -270,7 +282,7 @@ class SemanticRetriever:
                     specialization=specialization,
                     course=course,
                     profession=profession,
-                    user_class=user_class or role,
+                    user_class=user_class or _role_to_user_class(role),
                     year_of_graduation=year_of_graduation,
                     school_class=school_class,
                     interests=clean_interests,
@@ -300,7 +312,7 @@ class SemanticRetriever:
                     specialization=specialization,
                     course=course,
                     profession=profession,
-                    user_class=user_class or role,
+                    user_class=user_class or _role_to_user_class(role),
                     year_of_graduation=year_of_graduation,
                     school_class=school_class,
                 )

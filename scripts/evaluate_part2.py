@@ -689,8 +689,8 @@ def _score_slice_b_zeroclick(
             if any(v > 0.0 for v in bm25_scores.values()):
                 dense_scores = {item.item_id: sem for item, sem in filtered_hits}
                 fused = rrf_fuse(
-                    scores_to_ranks(dense_scores),
-                    scores_to_ranks(bm25_scores),
+                    scores_to_ranks(dense_scores, drop_zero=False),
+                    scores_to_ranks(bm25_scores, drop_zero=True),
                     k=60,
                 )
                 max_rrf = max(fused.values(), default=1.0) or 1.0
@@ -777,6 +777,7 @@ def _score_slice_c_graded_personas(
     ioh_p3: list[float] = []
 
     recommended_ids: set[str] = set()
+    strategy_counts: Counter[str] = Counter()
     total_conflicts = 0
     total_recs = 0
     leakage_count = 0
@@ -784,6 +785,7 @@ def _score_slice_c_graded_personas(
     for p in personas:
         req = HomeRecommendRequest.model_validate(p["request"])
         resp = service.recommend_home(req, now=now)
+        strategy_counts[resp.strategy] += 1
 
         all_recs = resp.rails.workshops + resp.rails.events + resp.rails.ioh_labs
         total_recs += len(all_recs)
@@ -834,6 +836,7 @@ def _score_slice_c_graded_personas(
         "catalog_coverage": coverage,
         "schedule_conflict_rate": conflict_rate,
         "closed_or_expired_leakage": leakage_count,
+        "strategy_counts": dict(strategy_counts),
         "workshops": {
             "ndcg5": bootstrap_ci(ws_ndcg, n_samples=n_bootstrap, seed=seed),
             "precision_at_3_ge2": bootstrap_ci(ws_p3, n_samples=n_bootstrap, seed=seed),
@@ -1025,6 +1028,7 @@ def run_part2_evaluation(
         fallback_trending=fallback,
         cf_artifacts=cf,
         cache=MemoryCache(),
+        retrieval_timeout_seconds=10.0,
         accuracy_profile=profile,
         bm25_retriever=bm25,
         use_bm25=use_bm25,
@@ -1159,7 +1163,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  Workshops: NDCG@5={_fmt(sc['workshops']['ndcg5'])}  P@3(>=2)={_fmt(sc['workshops']['precision_at_3_ge2'])}")
     print(f"  Events:    NDCG@5={_fmt(sc['events']['ndcg5'])}  P@3(>=2)={_fmt(sc['events']['precision_at_3_ge2'])}")
     print(f"  IOH Labs:  NDCG@5={_fmt(sc['ioh_labs']['ndcg5'])}  P@3(>=2)={_fmt(sc['ioh_labs']['precision_at_3_ge2'])}")
-    print(f"  Coverage={sc['catalog_coverage']:.2%} ({sc['recommended_unique_items']}/{sc['eligible_catalog_count']}) | Conflict={sc['schedule_conflict_rate']:.2%} | Leakage={sc['closed_or_expired_leakage']}")
+    print(f"  Coverage={sc['catalog_coverage']:.2%} ({sc['recommended_unique_items']}/{sc['eligible_catalog_count']}) | Conflict={sc['schedule_conflict_rate']:.2%} | Leakage={sc['closed_or_expired_leakage']} | Strategies={sc.get('strategy_counts', {})}")
     print("Slice D — Top 5 Worst Misses (zero PII):")
     for idx, miss in enumerate(sd["worst_15_misses"][:5], start=1):
         print(

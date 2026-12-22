@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -180,6 +181,7 @@ def run_benchmark(
                     encoding="utf-8",
                 )
             del retriever, embedder
+            shutil.rmtree(tmp_dir, ignore_errors=True)
             _release_gpu_memory()
         except Exception as exc:
             print(f"  [SKIP] {model_name} failed: {type(exc).__name__}: {exc}")
