@@ -46,10 +46,40 @@ def _branch_label(branch: object) -> str:
     return raw
 
 
+def _extract_missing_acronyms(raw_title: str, clean_title: str) -> list[str]:
+    """Return uppercase acronyms like `MPCEM` present in raw_title but omitted from clean_title."""
+    import re
+
+    clean_low = clean_title.lower()
+    out: list[str] = []
+    for tok in re.findall(r"\b[A-Z]{2,}[A-Z0-9]*\b", raw_title or ""):
+        if tok in {"II", "III", "IV", "IN", "TO", "ON", "OF", "AT", "FOR", "AND", "THE", "LAB"}:
+            continue
+        if tok.lower() not in clean_low and tok not in out:
+            out.append(tok)
+    return out
+
+
 def build_item_card(item: CatalogItem, enriched: object | None = None) -> str:
     """Build a rich, zero-PII natural-language item card for cross-encoder scoring."""
+    vertical_label = (
+        "Institute Open House research lab"
+        if item.vertical.value == "ioh"
+        else item.vertical.value
+    )
+    extra_parts: list[str] = []
+    if item.vertical.value == "ioh" and item.ioh_metadata is not None:
+        if item.ioh_metadata.department and item.ioh_metadata.department.strip():
+            extra_parts.append(f"Department: {item.ioh_metadata.department.strip()}.")
+        if item.ioh_metadata.is_hands_on:
+            extra_parts.append("Format: hands-on.")
+    extra_str = (" " + " ".join(extra_parts)) if extra_parts else ""
+
     if enriched is not None:
         title = str(getattr(enriched, "clean_title", item.title) or item.title)
+        missing_acr = _extract_missing_acronyms(item.title, title)
+        if missing_acr:
+            title = f"{title} ({', '.join(missing_acr)})"
         diff = getattr(enriched, "difficulty", "")
         diff_str = diff.value if hasattr(diff, "value") else str(diff)
         branches = ", ".join(
@@ -60,7 +90,7 @@ def build_item_card(item: CatalogItem, enriched: object | None = None) -> str:
         topics = ", ".join(getattr(enriched, "topics", []) or [])
         ideal = str(getattr(enriched, "ideal_attendee", "") or "")
         return (
-            f"{title} ({item.vertical.value}, {diff_str}). "
+            f"{title} ({vertical_label}, {diff_str}).{extra_str} "
             f"Branches: {branches}. "
             f"Summary: {summary} "
             f"Skills: {skills}. "
@@ -69,7 +99,7 @@ def build_item_card(item: CatalogItem, enriched: object | None = None) -> str:
         )
 
     clean_desc = strip_embedding_boilerplate(item.description)
-    return f"{item.title} ({item.vertical.value}, {item.category}). {clean_desc}"
+    return f"{item.title} ({vertical_label}, {item.category}).{extra_str} {clean_desc}"
 
 
 def build_user_card(
@@ -84,10 +114,12 @@ def build_user_card(
     interests: Iterable[str] = (),
     seed_items: Iterable[CatalogItem] = (),
     enriched_by_id: Mapping[str, object] | None = None,
+    is_person_with_disability: bool = False,
 ) -> str:
     """Build a zero-PII natural-language user summary for cross-encoder pair scoring.
 
     NEVER includes `user_id`, hashes, emails, or any identifying metadata.
+    `seed_items` are sorted deterministically by `item_id` so `[A, B]` == `[B, A]`.
     """
     parts: list[str] = []
     clean_ints = [s.strip() for s in interests if s and s.strip()]
@@ -112,7 +144,8 @@ def build_user_card(
 
     seed_phrases: list[str] = []
     seen_seed_ids: set[str] = set()
-    for item in seed_items:
+    sorted_seeds = sorted(seed_items, key=lambda i: i.item_id)
+    for item in sorted_seeds:
         if item.item_id in seen_seed_ids or item.vertical.value == "passport":
             continue
         seen_seed_ids.add(item.item_id)
@@ -129,15 +162,26 @@ def build_user_card(
     if seed_phrases:
         parts.append("Registered or explored sessions: " + " | ".join(seed_phrases) + ".")
 
+    if is_person_with_disability:
+        parts.append("Prefers wheelchair-accessible / ground-floor venues.")
+
     if not parts:
         return "General attendee exploring IIT Madras tech festival workshops, competitions, and research labs."
     return " ".join(parts)
 
 
-def make_ce_cache_key(model_name: str, user_card: str, item_id: str) -> str:
+def make_ce_cache_key(
+    model_name: str,
+    user_card: str,
+    item_id: str,
+    *,
+    item_card_hash: str | None = None,
+) -> str:
     """Deterministic zero-PII SHA-256 cache key for `(model_name, user_card, item_id)`."""
-    raw = f"{model_name}\x1f{user_card}\x1f{item_id}".encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
+    base = f"{model_name}\x1f{user_card}\x1f{item_id}"
+    if item_card_hash:
+        base = f"{base}\x1f{item_card_hash}"
+    return hashlib.sha256(base.encode("utf-8")).hexdigest()
 
 
 class CrossEncoderReranker:
@@ -197,16 +241,26 @@ class CrossEncoderReranker:
         return self._model
 
     def save_cache(self, path: Path | None = None) -> None:
-        """Atomically persist `(sha256_key -> raw_logit)` cache (zero PII)."""
+        """Merge with existing on-disk JSON and atomically persist `(sha256_key -> raw_logit)`."""
         target = path or self.cache_path
         if target is None:
             return
         with self._lock:
             if not self._cache_dirty and target.exists():
                 return
+            merged: dict[str, float] = {}
+            if target.exists():
+                try:
+                    existing = json.loads(target.read_text(encoding="utf-8"))
+                    if isinstance(existing, dict):
+                        merged.update({str(k): float(v) for k, v in existing.items()})
+                except Exception:
+                    pass
+            merged.update(self._cache)
+            self._cache = merged
             target.parent.mkdir(parents=True, exist_ok=True)
             tmp = target.with_name(f"{target.name}.tmp")
-            tmp.write_text(json.dumps(self._cache), encoding="utf-8")
+            tmp.write_text(json.dumps(merged), encoding="utf-8")
             os.replace(tmp, target)
             self._cache_dirty = False
 
@@ -223,16 +277,26 @@ class CrossEncoderReranker:
         raw_logits: dict[str, float] = {}
         missing_items: list[tuple[str, str, str]] = []  # (item_id, cache_key, item_card)
 
-        for item in candidates:
-            key = make_ce_cache_key(self.model_name, user_card, item.item_id)
-            if key in self._cache:
-                raw_logits[item.item_id] = float(self._cache[key])
-                self.cache_hits += 1
-            else:
-                en = enriched_by_id.get(item.item_id) if enriched_by_id else None
-                card = build_item_card(item, en)
-                missing_items.append((item.item_id, key, card))
-                self.cache_misses += 1
+        with self._lock:
+            for item in candidates:
+                card_hash: str | None = None
+                card: str | None = None
+                if item.vertical.value == "ioh":
+                    en = enriched_by_id.get(item.item_id) if enriched_by_id else None
+                    card = build_item_card(item, en)
+                    card_hash = hashlib.sha256(card.encode("utf-8")).hexdigest()[:8]
+                key = make_ce_cache_key(
+                    self.model_name, user_card, item.item_id, item_card_hash=card_hash
+                )
+                if key in self._cache:
+                    raw_logits[item.item_id] = float(self._cache[key])
+                    self.cache_hits += 1
+                else:
+                    if card is None:
+                        en = enriched_by_id.get(item.item_id) if enriched_by_id else None
+                        card = build_item_card(item, en)
+                    missing_items.append((item.item_id, key, card))
+                    self.cache_misses += 1
 
         if missing_items:
             pairs = [(user_card, card) for _, _, card in missing_items]

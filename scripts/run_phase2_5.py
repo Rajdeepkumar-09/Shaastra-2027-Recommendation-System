@@ -589,9 +589,11 @@ def main() -> int:
         DEFAULT_CE_MODEL, device=device, batch_size=16, max_length=512,
         cache_path=DEFAULT_CE_CACHE_PATH, use_fp16_on_cuda=True,
     )
-    # Warmup + uncached latency probe over 30 workshops
+    # Warm up CE weights + CUDA kernels before timing steady-state 30-item latency
     probe_items = [i for i in catalog if i.vertical == Vertical.WORKSHOP][:30]
     probe_card = build_user_card(role="college_student", specialization="Biotechnology", course="B.Tech")
+    ce_v2._ensure_loaded()
+    ce_v2.score_candidates("warmup query", probe_items[:1], enriched_by_id)
     ce_v2.cache_hits = ce_v2.cache_misses = 0
     t_start = time.perf_counter()
     ce_v2.score_candidates(probe_card, probe_items, enriched_by_id)
@@ -676,8 +678,8 @@ def main() -> int:
     p3 = next((g for g in golden if g["persona"] == "P3_ZeroClick_Biotech"), None)
     ce_v2.save_cache()
 
-    # Unload v2-m3 before optional bge-reranker-large check
-    del ce_v2, svc_only, svc_bl
+    # Unload v2-m3 completely before optional bge-reranker-large check
+    del ce_v2, svc_only, svc_bl, best_blend_tuple, svc_b
     _clear_gpu()
 
     # 3. Optional comparison: BAAI/bge-reranker-large

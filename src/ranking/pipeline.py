@@ -112,6 +112,8 @@ class RecommendationService:
         use_cross_encoder: bool = False,
         ce_mode: str = "blend",
         w_ce: float = 0.35,
+        ltr_bundle: Any | None = None,
+        use_ltr: bool = False,
     ) -> None:
         self.catalog = catalog
         self.catalog_by_id: dict[str, CatalogItem] = {item.item_id: item for item in catalog}
@@ -139,6 +141,8 @@ class RecommendationService:
         self.use_cross_encoder = use_cross_encoder
         self.ce_mode = ce_mode
         self.w_ce = w_ce
+        self.ltr_bundle = ltr_bundle
+        self.use_ltr = use_ltr
 
         # Precompute once at init instead of rebuilding 3x per /home request
         self._embeddings_by_id: dict[str, np.ndarray] | None = (
@@ -367,6 +371,7 @@ class RecommendationService:
         limit: int | None = None,
         apply_mmr: bool = True,
         now: datetime | None = None,
+        user_vec: np.ndarray | None = None,
     ) -> list[RecommendedItem]:
         reg_set = set(req.registered_item_ids)
         cart_pending_set = (set(req.cart_item_ids) | set(req.pending_workshop_ids)) - reg_set
@@ -482,6 +487,10 @@ class RecommendationService:
             )
 
         # Phase 2.5 Full-Catalog Cross-Encoder Reranking (profile="max" only)
+        cand_items = [item for item, _, _ in eligible_rows]
+        cids = [item.item_id for item in cand_items]
+        ce_cal: dict[str, float] = {}
+
         if (
             use_hybrid
             and self.accuracy_profile == "max"
@@ -490,7 +499,7 @@ class RecommendationService:
             and eligible_rows
         ):
             from src.models.reranker_ce import build_user_card
-            from src.ranking.scorer import log1p_norm, score_calibrated_pool
+            from src.ranking.scorer import score_calibrated_pool
 
             seed_item_objs = [
                 self.catalog_by_id[sid]
@@ -505,12 +514,35 @@ class RecommendationService:
                 interests=req.interests,
                 seed_items=seed_item_objs,
                 enriched_by_id=self.enriched_by_id,
+                is_person_with_disability=req.is_person_with_disability,
             )
-            cand_items = [item for item, _, _ in eligible_rows]
-            ce_raw, ce_cal = self.cross_encoder.score_candidates(
-                user_card, cand_items, self.enriched_by_id
+            vert = cand_items[0].vertical
+            w_ce_clamped = min(1.0, max(0.0, float(self.w_ce)))
+            if self.ltr_bundle is not None and getattr(self.ltr_bundle, "cross_vertical", None):
+                cv_cfg = self.ltr_bundle.cross_vertical
+                if vert == Vertical.IOH and "w_ce_ioh" in cv_cfg:
+                    w_ce_clamped = min(1.0, max(0.0, float(cv_cfg["w_ce_ioh"])))
+                elif vert == Vertical.EVENT and "w_ce_ev" in cv_cfg:
+                    w_ce_clamped = min(1.0, max(0.0, float(cv_cfg["w_ce_ev"])))
+                elif vert == Vertical.WORKSHOP and "w_ce_ws" in cv_cfg:
+                    w_ce_clamped = min(1.0, max(0.0, float(cv_cfg["w_ce_ws"])))
+
+            ltr_active_for_ws = bool(
+                self.use_ltr
+                and self.ltr_bundle is not None
+                and vert == Vertical.WORKSHOP
+                and (
+                    (self.ltr_bundle.warm is not None and seed_weights and signal_mode == "interaction_vector")
+                    or (self.ltr_bundle.zeroclick is not None and signal_mode == "zero_click_profile")
+                )
             )
-            cids = [item.item_id for item in cand_items]
+            # Skip cross-encoder inference when vertical weight is 0.0 and LTR is inactive
+            if self.ce_mode != "only" and w_ce_clamped == 0.0 and not ltr_active_for_ws:
+                ce_raw, ce_cal = {}, {cid: 0.5 for cid in cids}
+            else:
+                ce_raw, ce_cal = self.cross_encoder.score_candidates(
+                    user_card, cand_items, self.enriched_by_id
+                )
             if self.ce_mode == "only":
                 ce_list = [ce_raw[cid] for cid in cids]
                 # Replace dense semantic score with raw CE logits inside calibration
@@ -567,11 +599,131 @@ class RecommendationService:
                     )
                     for item, raw_s, _ in eligible_rows
                 }
-                w_ce_clamped = min(1.0, max(0.0, float(self.w_ce)))
                 calibrated_scores = {
                     cid: round((1.0 - w_ce_clamped) * base_map[cid] + w_ce_clamped * ce_cal[cid], 6)
                     for cid in cids
                 }
+
+        # Optional linear LTR override for workshop vertical (runs even if CE is disabled/failed)
+        if (
+            use_hybrid
+            and self.accuracy_profile == "max"
+            and self.use_ltr
+            and self.ltr_bundle is not None
+            and eligible_rows
+            and cand_items[0].vertical == Vertical.WORKSHOP
+        ):
+            ltr_model = (
+                self.ltr_bundle.warm
+                if (seed_weights and signal_mode == "interaction_vector")
+                else (
+                    self.ltr_bundle.zeroclick
+                    if signal_mode == "zero_click_profile"
+                    else None
+                )
+            )
+            if ltr_model is not None:
+                from src.etl.normalize_profile import normalize_user_profile
+                from src.models.priors import year_difficulty_match
+                from src.ranking.scorer import zscore_sigmoid
+
+                bm25_raw = (
+                    self.bm25_retriever.score_query(self._build_bm25_query(req, signal_mode), cids)
+                    if self.bm25_retriever is not None
+                    else {}
+                )
+                max_b = max(bm25_raw.values(), default=0.0)
+                sem_raw_map = {item.item_id: raw_s for item, raw_s, _ in eligible_rows}
+                # Compute raw (pre-BM25-blend) dense cosine scores when user_vec is available
+                raw_dense_map: dict[str, float] = {}
+                if user_vec is not None and self._embeddings_by_id is not None:
+                    q_arr = np.asarray(user_vec, dtype=np.float32)
+                    q_norm = float(np.linalg.norm(q_arr))
+                    if q_norm > 0.0:
+                        q_unit = q_arr / q_norm
+                        for cid in cids:
+                            vec = self._embeddings_by_id.get(cid)
+                            if vec is not None:
+                                raw_dense_map[cid] = float(np.dot(vec, q_unit))
+
+                mi_scores = (
+                    self.retriever.score_candidates_multi_interest(seed_weights, cids, tau=self.pooling_tau)
+                    if (self.retriever is not None and seed_weights)
+                    else {}
+                )
+                cf_cal_map: dict[str, np.ndarray] = {}
+                if self.max_cf_artifacts is not None and seed_weights:
+                    for cm in ("rp3beta", "ease", "ppmi", "cosine"):
+                        cf_cal_map[cm] = zscore_sigmoid(
+                            self.max_cf_artifacts.score_seeds(cids, seed_weights, model_name=cm)
+                        )
+                pop_list = (
+                    self.max_cf_artifacts.log_pop_scores(cids).tolist()
+                    if self.max_cf_artifacts is not None
+                    else [0.0 for _ in cids]
+                )
+                role_to_class = {
+                    "school_student": "SCHOOL",
+                    "industry": "PROFESSIONAL",
+                    "college_student": "COLLEGE",
+                    "general_public": None,
+                }
+                norm = normalize_user_profile(
+                    specialization=req.specialization,
+                    course=req.course,
+                    profession=req.profession,
+                    user_class=role_to_class.get(req.role.value),
+                )
+                pr_cal = (
+                    zscore_sigmoid(
+                        np.asarray(
+                            [self.demographic_priors.get_prior(cid, norm.primary_branch, norm.year_tier) for cid in cids],
+                            dtype=np.float64,
+                        )
+                    )
+                    if self.demographic_priors is not None
+                    else np.full(len(cids), 0.5)
+                )
+                seed_domains = {
+                    self.catalog_by_id[s].domain
+                    for s in seed_weights
+                    if s in self.catalog_by_id and self.catalog_by_id[s].domain is not None
+                }
+                feat_dicts: list[dict[str, float]] = []
+                for idx, item in enumerate(cand_items):
+                    cid = item.item_id
+                    en = self.enriched_by_id.get(cid) if self.enriched_by_id else None
+                    branches = [
+                        b.value if hasattr(b, "value") else str(b)
+                        for b in (getattr(en, "target_branches", []) or [])
+                    ]
+                    diff = getattr(en, "difficulty", None)
+                    diff_s = diff.value if hasattr(diff, "value") else (str(diff) if diff else None)
+                    prereq_val = 0.0
+                    if item.prerequisite_ids:
+                        prereq_val = 1.0 if all(p in (reg_set | cart_pending_set) for p in item.prerequisite_ids) else -1.0
+                    dense_fallback = raw_dense_map.get(cid, sem_raw_map.get(cid, 0.0))
+                    feat_dicts.append(
+                        {
+                            "sim_dense_lse": float(mi_scores.get(cid, {}).get("sim_lse", dense_fallback)),
+                            "sim_dense_max": float(mi_scores.get(cid, {}).get("sim_max", dense_fallback)),
+                            "sim_dense_mean": float(mi_scores.get(cid, {}).get("sim_mean", dense_fallback)),
+                            "sim_bm25_norm": (float(bm25_raw.get(cid, 0.0)) / max_b) if max_b > 0.0 else 0.0,
+                            "ce_large_cal": float(ce_cal.get(cid, 0.5)),
+                            "cf_rp3beta_cal": float(cf_cal_map["rp3beta"][idx]) if "rp3beta" in cf_cal_map else 0.5,
+                            "cf_ease_cal": float(cf_cal_map["ease"][idx]) if "ease" in cf_cal_map else 0.5,
+                            "cf_ppmi_cal": float(cf_cal_map["ppmi"][idx]) if "ppmi" in cf_cal_map else 0.5,
+                            "cf_cosine_cal": float(cf_cal_map["cosine"][idx]) if "cosine" in cf_cal_map else 0.5,
+                            "log_pop": float(pop_list[idx]),
+                            "branch_prior_cal": float(pr_cal[idx]),
+                            "branch_match": 1.0 if norm.primary_branch in branches else 0.0,
+                            "year_difficulty_match": float(year_difficulty_match(norm.year_tier, diff_s)),
+                            "same_domain_as_seed": 1.0 if (item.domain is not None and item.domain in seed_domains) else 0.0,
+                            "is_prereq_next": prereq_val,
+                        }
+                    )
+                ltr_scores = ltr_model.score_dict_list(feat_dicts)
+                calibrated_scores = {cid: round(s, 6) for cid, s in zip(cids, ltr_scores)}
 
         items_out: list[RecommendedItem] = []
         for item, raw_score, res in eligible_rows:
@@ -678,8 +830,19 @@ class RecommendationService:
         reg_set = set(req.registered_item_ids)
         clean_cart = [iid for iid in req.cart_item_ids if iid not in reg_set]
         clean_pending = [iid for iid in req.pending_workshop_ids if iid not in reg_set]
+        hard_reg_ids = req.registered_item_ids
+        if req.allow_unknown_batch_soft_warning:
+            hard_reg_ids = [
+                iid
+                for iid in req.registered_item_ids
+                if not (
+                    (it := self.catalog_by_id.get(iid)) is not None
+                    and it.session_mode == SessionMode.CHOOSE_ONE
+                    and not req.selected_session_labels.get(iid, "").strip()
+                )
+            ]
         confirmed_intervals = build_confirmed_intervals(
-            req.registered_item_ids,
+            hard_reg_ids,
             self.catalog_by_id,
             req.selected_session_labels,
         )
@@ -736,8 +899,19 @@ class RecommendationService:
         reg_set = set(req.registered_item_ids)
         clean_cart = [iid for iid in req.cart_item_ids if iid not in reg_set]
         clean_pending = [iid for iid in req.pending_workshop_ids if iid not in reg_set]
+        hard_reg_ids = req.registered_item_ids
+        if req.allow_unknown_batch_soft_warning:
+            hard_reg_ids = [
+                iid
+                for iid in req.registered_item_ids
+                if not (
+                    (it := self.catalog_by_id.get(iid)) is not None
+                    and it.session_mode == SessionMode.CHOOSE_ONE
+                    and not req.selected_session_labels.get(iid, "").strip()
+                )
+            ]
         confirmed_intervals = build_confirmed_intervals(
-            req.registered_item_ids,
+            hard_reg_ids,
             self.catalog_by_id,
             req.selected_session_labels,
         )
@@ -772,6 +946,7 @@ class RecommendationService:
             seed_weights=seed_weights,
             limit=req.top_k_per_rail,
             now=now,
+            user_vec=user_vec_cache[0],
         )
         events = self._score_filter_and_rerank(
             ev_cands,
@@ -908,8 +1083,19 @@ class RecommendationService:
         reg_set = set(req.registered_item_ids)
         clean_cart = [iid for iid in req.cart_item_ids if iid not in reg_set]
         clean_pending = [iid for iid in req.pending_workshop_ids if iid not in reg_set]
+        hard_reg_ids = req.registered_item_ids
+        if req.allow_unknown_batch_soft_warning:
+            hard_reg_ids = [
+                iid
+                for iid in req.registered_item_ids
+                if not (
+                    (it := self.catalog_by_id.get(iid)) is not None
+                    and it.session_mode == SessionMode.CHOOSE_ONE
+                    and not req.selected_session_labels.get(iid, "").strip()
+                )
+            ]
         confirmed_intervals = build_confirmed_intervals(
-            req.registered_item_ids,
+            hard_reg_ids,
             self.catalog_by_id,
             req.selected_session_labels,
         )
@@ -941,6 +1127,7 @@ class RecommendationService:
                     limit=req.top_k_per_rail,
                     apply_mmr=False,
                     now=now,
+                    user_vec=user_vec_cache[0],
                 )
             )
 

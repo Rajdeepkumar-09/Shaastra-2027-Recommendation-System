@@ -82,7 +82,9 @@ async def recommend_home(payload: HomeRecommendRequest, request: Request) -> Hom
     service = request.app.state.recsys_service
     cache = request.app.state.cache
     sem = request.app.state.compute_semaphore
-    timeout_s = settings.retrieval_timeout_ms / 1000.0
+    timeout_s = float(
+        getattr(service, "retrieval_timeout_seconds", settings.retrieval_timeout_ms / 1000.0)
+    )
 
     variant = assign_ab_variant(
         payload.user_id,
@@ -138,7 +140,9 @@ async def recommend_similar(
     service = request.app.state.recsys_service
     cache = request.app.state.cache
     sem = request.app.state.compute_semaphore
-    timeout_s = settings.retrieval_timeout_ms / 1000.0
+    timeout_s = float(
+        getattr(service, "retrieval_timeout_seconds", settings.retrieval_timeout_ms / 1000.0)
+    )
     reg_list = (
         [s.strip() for s in registered_item_ids.split(",") if s.strip()]
         if registered_item_ids
@@ -198,7 +202,9 @@ async def recommend_itinerary(
     service = request.app.state.recsys_service
     cache = request.app.state.cache
     sem = request.app.state.compute_semaphore
-    timeout_s = settings.retrieval_timeout_ms / 1000.0
+    timeout_s = float(
+        getattr(service, "retrieval_timeout_seconds", settings.retrieval_timeout_ms / 1000.0)
+    )
 
     cache_key: str | None = None
     if _is_unpersonalized_request(payload):
