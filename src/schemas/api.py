@@ -27,6 +27,8 @@ class HomeRecommendRequest(BaseModel):
     pending_passport_type: PassportType | None = None
     ioh_selected_slot: SelectedSlot | None = None
     is_person_with_disability: bool = False
+    selected_session_labels: dict[str, str] = Field(default_factory=dict)
+    allow_unknown_batch_soft_warning: bool = False
     top_k_per_rail: int = Field(default=5, ge=1, le=20)
 
 

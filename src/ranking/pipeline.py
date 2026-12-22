@@ -21,7 +21,11 @@ from src.config import (
 )
 from src.models.embedder import TextEmbedder
 from src.models.retriever import InteractionSignal, SemanticRetriever
-from src.ranking.constraints import build_confirmed_intervals, evaluate_item
+from src.ranking.constraints import (
+    build_confirmed_intervals,
+    build_unknown_batch_intervals,
+    evaluate_item,
+)
 from src.ranking.reranker import (
     compute_proximity_multiplier,
     get_ioh_crowd_multiplier,
@@ -98,6 +102,11 @@ class RecommendationService:
         use_bm25: bool = False,
         pooling_mode: str = "mean",
         pooling_tau: float = 0.1,
+        max_cf_artifacts: Any | None = None,
+        demographic_priors: Any | None = None,
+        cf_model_name: str = "ease",
+        use_calibration: bool = False,
+        w_prior: float = 0.25,
     ) -> None:
         self.catalog = catalog
         self.catalog_by_id: dict[str, CatalogItem] = {item.item_id: item for item in catalog}
@@ -115,6 +124,11 @@ class RecommendationService:
         self.use_bm25 = use_bm25
         self.pooling_mode = pooling_mode
         self.pooling_tau = pooling_tau
+        self.max_cf_artifacts = max_cf_artifacts
+        self.demographic_priors = demographic_priors
+        self.cf_model_name = cf_model_name
+        self.use_calibration = use_calibration
+        self.w_prior = w_prior
 
         # Precompute once at init instead of rebuilding 3x per /home request
         self._embeddings_by_id: dict[str, np.ndarray] | None = (
@@ -226,13 +240,35 @@ class RecommendationService:
             return None, "fallback_error"
 
     def _build_bm25_query(self, req: HomeRecommendRequest, signal_mode: str) -> str:
+        from src.etl.normalize_profile import normalize_user_profile
+
+        role_to_class = {
+            "school_student": "SCHOOL",
+            "industry": "PROFESSIONAL",
+            "college_student": "COLLEGE",
+            "general_public": None,
+        }
         parts: list[str] = []
         if signal_mode == "interaction_vector":
-            for iid in req.registered_item_ids:
+            seen_ids: set[str] = set()
+            for iid in list(req.registered_item_ids) + list(req.cart_item_ids) + list(req.pending_workshop_ids):
+                if iid in seen_ids or iid.startswith("passport-"):
+                    continue
+                seen_ids.add(iid)
                 item = self.catalog_by_id.get(iid)
                 if item is not None:
                     parts.append(item.title)
                     parts.append(item.category)
+        else:
+            norm = normalize_user_profile(
+                specialization=req.specialization,
+                course=req.course,
+                profession=req.profession,
+                user_class=role_to_class.get(req.role.value),
+                interests=req.interests,
+            )
+            if norm.query_text:
+                parts.append(norm.query_text)
         if req.interests:
             parts.extend(req.interests)
         for val in (req.specialization, req.course, req.profession):
@@ -246,6 +282,7 @@ class RecommendationService:
         req: HomeRecommendRequest,
         *,
         user_vec_cache: tuple[object | None, str],
+        seed_weights: dict[str, float] | None = None,
     ) -> tuple[list[tuple[CatalogItem, float]], str]:
         user_vec, signal_mode = user_vec_cache
         if self.retriever is None or user_vec is None:
@@ -254,6 +291,25 @@ class RecommendationService:
         t0 = time.perf_counter()
         try:
             hits = self.retriever.search(user_vec, verticals={vertical})
+
+            # Apply multi-interest pooling FIRST (only on active interaction_vector with indexed seeds)
+            if (
+                self.accuracy_profile == "max"
+                and signal_mode == "interaction_vector"
+                and self.pooling_mode in {"max", "lse"}
+                and seed_weights
+                and any(sid in self.retriever.item_id_to_pos for sid, w in seed_weights.items() if w > 0.0)
+            ):
+                mi_scores = self.retriever.score_candidates_multi_interest(
+                    seed_weights,
+                    [item.item_id for item, _ in hits],
+                    tau=self.pooling_tau,
+                )
+                mi_key = "sim_max" if self.pooling_mode == "max" else "sim_lse"
+                hits = [(item, float(mi_scores[item.item_id][mi_key])) for item, _ in hits]
+                hits.sort(key=lambda x: (-x[1], x[0].item_id))
+
+            # Apply BM25 RRF fusion ON TOP of pooled dense scores (dropping zero-BM25 docs from ranks!)
             if (
                 self.accuracy_profile == "max"
                 and self.use_bm25
@@ -267,9 +323,10 @@ class RecommendationService:
                 bm25_scores = self.bm25_retriever.score_query(q_text, cand_ids)
                 if any(v > 0.0 for v in bm25_scores.values()):
                     dense_scores = {item.item_id: float(s) for item, s in hits}
+                    bm25_ranks = scores_to_ranks(bm25_scores, drop_zero=True)
                     fused = rrf_fuse(
-                        scores_to_ranks(dense_scores),
-                        scores_to_ranks(bm25_scores),
+                        scores_to_ranks(dense_scores, drop_zero=False),
+                        bm25_ranks,
                         k=60,
                     )
                     max_rrf = max(fused.values(), default=1.0) or 1.0
@@ -321,21 +378,18 @@ class RecommendationService:
         )
         slot_iso_date = slot_window[0].date().isoformat() if slot_window is not None else None
 
-        mi_scores: dict[str, dict[str, float]] = {}
-        if (
-            self.accuracy_profile == "max"
-            and self.pooling_mode in {"max", "lse"}
-            and seed_weights
-            and self.retriever is not None
-        ):
-            mi_scores = self.retriever.score_candidates_multi_interest(
-                seed_weights,
-                [item.item_id for item, _ in candidates],
-                tau=self.pooling_tau,
+        soft_intervals = (
+            build_unknown_batch_intervals(
+                req.registered_item_ids,
+                self.catalog_by_id,
+                req.selected_session_labels,
             )
-        mi_key = "sim_max" if self.pooling_mode == "max" else "sim_lse"
+            if req.allow_unknown_batch_soft_warning
+            else None
+        )
 
-        items_out: list[RecommendedItem] = []
+        # Evaluate hard filters first so calibration operates strictly over eligible candidates
+        eligible_rows: list[tuple[CatalogItem, float, Any]] = []
         for item, raw_score in candidates:
             res = evaluate_item(
                 item,
@@ -347,16 +401,81 @@ class RecommendationService:
                 attending_days=attending_set,
                 active_day=active_day,
                 now=now,
+                soft_warning_intervals=soft_intervals,
             )
             if not res.allowed:
                 continue
+            eligible_rows.append((item, float(raw_score), res))
 
-            eff_sem = (
-                mi_scores[item.item_id][mi_key]
-                if item.item_id in mi_scores
-                else float(raw_score)
+        calibrated_scores: dict[str, float] | None = None
+        if use_hybrid and self.accuracy_profile == "max" and self.use_calibration and eligible_rows:
+            from src.etl.normalize_profile import normalize_user_profile
+            from src.ranking.scorer import log1p_norm, score_calibrated_pool
+
+            cids = [item.item_id for item, _, _ in eligible_rows]
+            sems = [raw_s for _, raw_s, _ in eligible_rows]
+            has_seeds = bool(
+                {k: v for k, v in seed_weights.items() if v > 0.0 and k not in set(cids)}
+            ) or bool(seed_weights)
+            if self.max_cf_artifacts is not None:
+                cf_arr = self.max_cf_artifacts.score_seeds(
+                    cids, seed_weights, model_name=self.cf_model_name
+                ).tolist()
+                pop_arr = self.max_cf_artifacts.log_pop_scores(cids).tolist()
+            else:
+                cf_arr = (
+                    [self.scorer.cf.cf_score_for_user(cid, seed_weights) for cid in cids]
+                    if self.scorer.cf is not None
+                    else None
+                )
+                if self.scorer.cf is not None:
+                    raw_pops = [
+                        float(self.scorer.cf.item_stats.get(cid, {}).get("trending_score", 0.0))
+                        for cid in cids
+                    ]
+                    max_p = max(raw_pops, default=1.0)
+                    pop_arr = [log1p_norm(p, max_p) for p in raw_pops]
+                else:
+                    pop_arr = [0.0 for _ in cids]
+
+            prior_arr: list[float] | None = None
+            if (
+                self.demographic_priors is not None
+                and not has_seeds
+                and eligible_rows[0][0].vertical == Vertical.WORKSHOP
+            ):
+                role_to_class = {
+                    "school_student": "SCHOOL",
+                    "industry": "PROFESSIONAL",
+                    "college_student": "COLLEGE",
+                    "general_public": None,
+                }
+                norm = normalize_user_profile(
+                    specialization=req.specialization,
+                    course=req.course,
+                    profession=req.profession,
+                    user_class=role_to_class.get(req.role.value),
+                )
+                prior_arr = [
+                    self.demographic_priors.get_prior(cid, norm.primary_branch, norm.year_tier)
+                    for cid in cids
+                ]
+            calibrated_scores = score_calibrated_pool(
+                cids,
+                sems,
+                cf_scores=cf_arr,
+                pop_scores=pop_arr,
+                prior_scores=prior_arr,
+                has_seeds=bool(seed_weights),
+                w_prior=self.w_prior,
             )
-            if use_hybrid:
+
+        items_out: list[RecommendedItem] = []
+        for item, raw_score, res in eligible_rows:
+            eff_sem = float(raw_score)
+            if calibrated_scores is not None and item.item_id in calibrated_scores:
+                base_score = calibrated_scores[item.item_id]
+            elif use_hybrid:
                 base_score = self.scorer.score_item(
                     item.item_id,
                     semantic_score=eff_sem,
@@ -457,7 +576,9 @@ class RecommendationService:
         clean_cart = [iid for iid in req.cart_item_ids if iid not in reg_set]
         clean_pending = [iid for iid in req.pending_workshop_ids if iid not in reg_set]
         confirmed_intervals = build_confirmed_intervals(
-            req.registered_item_ids, self.catalog_by_id
+            req.registered_item_ids,
+            self.catalog_by_id,
+            req.selected_session_labels,
         )
         rails = {}
         for vertical, rail_key in (
@@ -513,7 +634,9 @@ class RecommendationService:
         clean_cart = [iid for iid in req.cart_item_ids if iid not in reg_set]
         clean_pending = [iid for iid in req.pending_workshop_ids if iid not in reg_set]
         confirmed_intervals = build_confirmed_intervals(
-            req.registered_item_ids, self.catalog_by_id
+            req.registered_item_ids,
+            self.catalog_by_id,
+            req.selected_session_labels,
         )
         seed_weights = self.scorer.build_seed_weights(
             req.registered_item_ids,
@@ -529,13 +652,13 @@ class RecommendationService:
             user_vec_cache = (None, "fallback_timeout")
 
         ws_cands, ws_mode = self._retrieve_ranked_for_vertical(
-            Vertical.WORKSHOP, req, user_vec_cache=user_vec_cache
+            Vertical.WORKSHOP, req, user_vec_cache=user_vec_cache, seed_weights=seed_weights
         )
         ev_cands, ev_mode = self._retrieve_ranked_for_vertical(
-            Vertical.EVENT, req, user_vec_cache=user_vec_cache
+            Vertical.EVENT, req, user_vec_cache=user_vec_cache, seed_weights=seed_weights
         )
         ioh_cands, ioh_mode = self._retrieve_ranked_for_vertical(
-            Vertical.IOH, req, user_vec_cache=user_vec_cache
+            Vertical.IOH, req, user_vec_cache=user_vec_cache, seed_weights=seed_weights
         )
 
         workshops = self._score_filter_and_rerank(
@@ -683,7 +806,9 @@ class RecommendationService:
         clean_cart = [iid for iid in req.cart_item_ids if iid not in reg_set]
         clean_pending = [iid for iid in req.pending_workshop_ids if iid not in reg_set]
         confirmed_intervals = build_confirmed_intervals(
-            req.registered_item_ids, self.catalog_by_id
+            req.registered_item_ids,
+            self.catalog_by_id,
+            req.selected_session_labels,
         )
         seed_weights = self.scorer.build_seed_weights(
             req.registered_item_ids,
@@ -697,7 +822,10 @@ class RecommendationService:
         all_items: list[RecommendedItem] = []
         for vertical in (Vertical.WORKSHOP, Vertical.EVENT, Vertical.IOH):
             cands, mode = self._retrieve_ranked_for_vertical(
-                vertical, req, user_vec_cache=user_vec_cache
+                vertical,
+                req,
+                user_vec_cache=user_vec_cache,
+                seed_weights=seed_weights,
             )
             all_items.extend(
                 self._score_filter_and_rerank(

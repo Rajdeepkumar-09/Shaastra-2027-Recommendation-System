@@ -24,6 +24,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from src.config import IST, RECENCY_DECAY_LAMBDA_DAYS, settings
@@ -166,6 +167,191 @@ def compute_cf_and_stats(
         "top_pairs": top_pairs,
     }
     return cooccur_sorted, item_stats, summary
+
+
+# ---------------------------------------------------------------------------
+# Phase 2.4 Small-Data Collaborative Filtering Models (ACCURACY_PROFILE=max)
+# ---------------------------------------------------------------------------
+
+
+def build_interaction_matrix(
+    interactions_df: pd.DataFrame,
+    *,
+    pending_weight: float = 0.5,
+    now: datetime | None = None,
+    recency_lambda_days: float = RECENCY_DECAY_LAMBDA_DAYS,
+    allowed_item_ids: set[str] | None = None,
+) -> tuple[list[str], list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Build deduplicated user-item matrix `X` (U x I) excluding passports.
+
+    Returns `(item_ids, user_ids, X, confirmed_counts, total_counts, trending_raw)`.
+    Keeps `CLOSED` workshops as seed columns so existing registrants still get CF neighbors.
+    """
+    ref_time = now if now is not None else datetime.now(IST)
+    if ref_time.tzinfo is None:
+        ref_time = ref_time.replace(tzinfo=IST)
+
+    if interactions_df.empty:
+        empty = np.zeros(0, dtype=np.float64)
+        return [], [], np.zeros((0, 0), dtype=np.float64), empty, empty, empty
+
+    df = interactions_df.copy()
+    if "source_table" in df.columns:
+        df = df[df["source_table"].astype(str) != "Passport"]
+    df = df[~df["item_id"].astype(str).str.startswith("passport-")]
+    if allowed_item_ids is not None:
+        df = df[df["item_id"].astype(str).isin(allowed_item_ids)]
+    if df.empty:
+        empty = np.zeros(0, dtype=np.float64)
+        return [], [], np.zeros((0, 0), dtype=np.float64), empty, empty, empty
+
+    df["weight"] = df["weight"].astype(float)
+    df["is_confirmed_ownership"] = df["is_confirmed_ownership"].astype(bool)
+    if "timestamp_iso" in df.columns:
+        df["_ts_sort"] = df["timestamp_iso"].map(
+            lambda v: (dt.timestamp() if (dt := _parse_ts_optional(v)) is not None else float("-inf"))
+        )
+    else:
+        df["_ts_sort"] = float("-inf")
+
+    df = df.sort_values(
+        by=["user_id", "item_id", "weight", "is_confirmed_ownership", "_ts_sort"],
+        ascending=[True, True, False, False, False],
+    )
+    deduped = df.drop_duplicates(subset=["user_id", "item_id"], keep="first")
+
+    item_ids = sorted(deduped["item_id"].astype(str).unique().tolist())
+    user_ids = sorted(deduped["user_id"].astype(str).unique().tolist())
+    u_idx = {u: idx for idx, u in enumerate(user_ids)}
+    i_idx = {i: idx for idx, i in enumerate(item_ids)}
+
+    X = np.zeros((len(user_ids), len(item_ids)), dtype=np.float64)
+    confirmed_counts = np.zeros(len(item_ids), dtype=np.float64)
+    total_counts = np.zeros(len(item_ids), dtype=np.float64)
+    trending_raw = np.zeros(len(item_ids), dtype=np.float64)
+    ref_ts = ref_time.timestamp()
+
+    for uid, iid, w, conf, ts_val in zip(
+        deduped["user_id"].astype(str),
+        deduped["item_id"].astype(str),
+        deduped["weight"].astype(float),
+        deduped["is_confirmed_ownership"].astype(bool),
+        deduped["_ts_sort"].astype(float),
+    ):
+        ui = u_idx[uid]
+        ii = i_idx[iid]
+        w_norm = 1.0 if conf else max(0.0, float(pending_weight))
+        if w_norm <= 0.0:
+            continue
+        X[ui, ii] = w_norm
+        total_counts[ii] += 1.0
+        if conf:
+            confirmed_counts[ii] += 1.0
+        age_days = max((ref_ts - ts_val) / 86400.0, 0.0) if ts_val != float("-inf") else 0.0
+        decay = math.exp(-recency_lambda_days * age_days)
+        trending_raw[ii] += w * decay
+
+    return item_ids, user_ids, X, confirmed_counts, total_counts, trending_raw
+
+
+def fit_ease(X: np.ndarray, reg_lambda: float = 50.0) -> np.ndarray:
+    """Closed-form EASE^R item-item weight matrix with strict zero diagonal.
+
+    Note: `B[i, j]` is the weight predicting item `j` from seed item `i` (signed).
+    """
+    n_items = X.shape[1]
+    if n_items == 0:
+        return np.zeros((0, 0), dtype=np.float64)
+    lam = max(1e-6, float(reg_lambda))
+    G = X.T @ X
+    G[np.diag_indices(n_items)] += lam
+    P = np.linalg.inv(G)
+    diag_P = np.diag(P)
+    safe_diag = np.where(np.abs(diag_P) < 1e-12, 1e-12, diag_P)
+    B = -(P / safe_diag[None, :])
+    np.fill_diagonal(B, 0.0)
+    return B.astype(np.float64)
+
+
+def fit_rp3beta(X: np.ndarray, alpha: float = 0.75, beta: float = 0.4) -> np.ndarray:
+    """3-hop bipartite random walk RP3beta with popularity damping and zero diagonal.
+
+    `W[i, j]` = score predicting candidate `j` from seed `i`.
+    """
+    n_items = X.shape[1]
+    if n_items == 0:
+        return np.zeros((0, 0), dtype=np.float64)
+    row_sums = X.sum(axis=1, keepdims=True)
+    col_sums = X.sum(axis=0, keepdims=True)
+    P_ui = np.divide(X, np.where(row_sums > 0.0, row_sums, 1.0))
+    P_iu = np.divide(X, np.where(col_sums > 0.0, col_sums, 1.0))
+    # 3-hop item -> user -> item transition: T[i, j] = sum_u P_iu[u, i] * P_ui[u, j]
+    T = P_iu.T @ P_ui
+    T_alpha = np.power(np.maximum(T, 0.0), float(alpha))
+    pop_deg = np.maximum(col_sums[0], 1.0)
+    W = T_alpha / np.power(pop_deg[None, :], float(beta))
+    np.fill_diagonal(W, 0.0)
+    return W.astype(np.float64)
+
+
+def fit_ppmi(X: np.ndarray, min_count: int = 2, eps: float = 1e-8) -> np.ndarray:
+    """Positive Pointwise Mutual Information (non-negative, zero diagonal, min-support)."""
+    n_users, n_items = X.shape
+    if n_users == 0 or n_items == 0:
+        return np.zeros((n_items, n_items), dtype=np.float64)
+    X_bin = (X > 0.0).astype(np.float64)
+    C = X_bin.T @ X_bin
+    p_i = X_bin.sum(axis=0) / float(n_users)
+    p_ij = C / float(n_users)
+    denom = np.outer(p_i, p_i)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = (p_ij + eps) / np.where(denom > 0.0, denom + eps, 1.0)
+        pmi = np.where((C >= min_count) & (denom > 0.0), np.log(np.maximum(ratio, eps)), 0.0)
+    ppmi = np.maximum(pmi, 0.0)
+    np.fill_diagonal(ppmi, 0.0)
+    return ppmi.astype(np.float64)
+
+
+def fit_weighted_cosine(X: np.ndarray, smoothing: float = 1.0) -> np.ndarray:
+    """Matrix form of weighted cosine co-occurrence CF with smoothing and zero diagonal."""
+    n_items = X.shape[1]
+    if n_items == 0:
+        return np.zeros((0, 0), dtype=np.float64)
+    G = X.T @ X
+    sq = np.diag(G) + max(0.0, float(smoothing))
+    denom = np.sqrt(np.outer(sq, sq))
+    W = np.divide(G, np.where(denom > 0.0, denom, 1.0))
+    np.fill_diagonal(W, 0.0)
+    return W.astype(np.float64)
+
+
+def save_max_cf_models(
+    out_path: Path,
+    *,
+    item_ids: list[str],
+    ease: np.ndarray,
+    rp3beta: np.ndarray,
+    ppmi: np.ndarray,
+    cosine: np.ndarray,
+    confirmed_counts: np.ndarray,
+    total_counts: np.ndarray,
+    trending_raw: np.ndarray,
+    meta: dict[str, Any] | None = None,
+) -> None:
+    """Persist Phase 2.4 CF matrices under `data/artifacts/max/cf_models.npz`."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(
+        out_path,
+        item_ids=np.asarray(item_ids, dtype=object),
+        ease=ease.astype(np.float32),
+        rp3beta=rp3beta.astype(np.float32),
+        ppmi=ppmi.astype(np.float32),
+        cosine=cosine.astype(np.float32),
+        confirmed_counts=confirmed_counts.astype(np.float32),
+        total_counts=total_counts.astype(np.float32),
+        trending_raw=trending_raw.astype(np.float32),
+        meta_json=np.asarray([json.dumps(meta or {})], dtype=object),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

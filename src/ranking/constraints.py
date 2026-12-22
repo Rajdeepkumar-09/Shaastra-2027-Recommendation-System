@@ -52,15 +52,46 @@ def intervals_overlap(
 def build_confirmed_intervals(
     registered_item_ids: Iterable[str],
     catalog_by_id: dict[str, CatalogItem],
+    selected_session_labels: dict[str, str] | None = None,
 ) -> list[tuple[datetime, datetime]]:
     """Collect confirmed `(start, end)` time intervals from owned/registered items.
 
+    When `selected_session_labels` specifies the chosen batch label for a `CHOOSE_ONE`
+    item, ONLY that session's interval is blocked; otherwise all sessions are blocked
+    conservatively (`0%` conflict guarantee).
+
     NOTE: `PENDING` cart/checkout items must NEVER be passed here.
     """
+    label_map = selected_session_labels or {}
     intervals: list[tuple[datetime, datetime]] = []
     for item_id in registered_item_ids:
         item = catalog_by_id.get(item_id)
         if item is None:
+            continue
+        chosen = label_map.get(item_id, "").strip().lower()
+        if item.session_mode == SessionMode.CHOOSE_ONE and chosen:
+            matched = [s for s in item.sessions if s.label.strip().lower() == chosen]
+            target_sessions = matched if matched else item.sessions
+        else:
+            target_sessions = item.sessions
+        for sess in target_sessions:
+            intervals.append((_parse_iso(sess.start_iso), _parse_iso(sess.end_iso)))
+    return intervals
+
+
+def build_unknown_batch_intervals(
+    registered_item_ids: Iterable[str],
+    catalog_by_id: dict[str, CatalogItem],
+    selected_session_labels: dict[str, str] | None = None,
+) -> list[tuple[datetime, datetime]]:
+    """Return intervals of `CHOOSE_ONE` registered items whose chosen batch is unknown."""
+    label_map = selected_session_labels or {}
+    intervals: list[tuple[datetime, datetime]] = []
+    for item_id in registered_item_ids:
+        item = catalog_by_id.get(item_id)
+        if item is None or item.session_mode != SessionMode.CHOOSE_ONE:
+            continue
+        if label_map.get(item_id, "").strip():
             continue
         for sess in item.sessions:
             intervals.append((_parse_iso(sess.start_iso), _parse_iso(sess.end_iso)))
@@ -82,6 +113,7 @@ def evaluate_item(
     attending_days: set[str] | None = None,
     active_day: str | None = None,
     now: datetime | None = None,
+    soft_warning_intervals: list[tuple[datetime, datetime]] | None = None,
 ) -> FilterResult:
     """Evaluate all deterministic Stage-3 hard filters & Phase-2 rule modifiers."""
     current_time = now if now is not None else datetime.now(IST)
@@ -176,7 +208,22 @@ def evaluate_item(
     else:
         available_sessions = []
 
-    # 9. Phase-2 deterministic score multipliers (hands-on audience boost & prerequisites)
+    # 9. Optional soft warning when overlapping an alternate batch of an unknown CHOOSE_ONE booking
+    if soft_warning_intervals and available_sessions:
+        overlaps_soft = any(
+            intervals_overlap(
+                _parse_iso(sess.start_iso),
+                _parse_iso(sess.end_iso),
+                sw_start,
+                sw_end,
+            )
+            for sess in available_sessions
+            for sw_start, sw_end in soft_warning_intervals
+        )
+        if overlaps_soft:
+            tags.append("Check batch conflict")
+
+    # 10. Phase-2 deterministic score multipliers (hands-on audience boost & prerequisites)
     multiplier = 1.0
     if (
         item.vertical == Vertical.IOH
