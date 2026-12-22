@@ -210,6 +210,9 @@ def evaluate_item(
 
     # 9. Optional soft warning when overlapping an alternate batch of an unknown CHOOSE_ONE booking
     if soft_warning_intervals and available_sessions:
+        sw_check_sessions = (
+            item.sessions if item.session_mode == SessionMode.ALL_REQUIRED else available_sessions
+        )
         overlaps_soft = any(
             intervals_overlap(
                 _parse_iso(sess.start_iso),
@@ -217,7 +220,7 @@ def evaluate_item(
                 sw_start,
                 sw_end,
             )
-            for sess in available_sessions
+            for sess in sw_check_sessions
             for sw_start, sw_end in soft_warning_intervals
         )
         if overlaps_soft:

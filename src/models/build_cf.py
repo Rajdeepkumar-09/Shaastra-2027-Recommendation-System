@@ -240,7 +240,7 @@ def build_interaction_matrix(
     ):
         ui = u_idx[uid]
         ii = i_idx[iid]
-        w_norm = 1.0 if conf else max(0.0, float(pending_weight))
+        w_norm = 1.0 if conf else min(max(0.0, float(pending_weight)), max(0.0, w / 10.0))
         if w_norm <= 0.0:
             continue
         X[ui, ii] = w_norm
@@ -300,9 +300,12 @@ def fit_ppmi(X: np.ndarray, min_count: int = 2, eps: float = 1e-8) -> np.ndarray
     if n_users == 0 or n_items == 0:
         return np.zeros((n_items, n_items), dtype=np.float64)
     X_bin = (X > 0.0).astype(np.float64)
+    active_users = float((X_bin.sum(axis=1) > 0.0).sum())
+    if active_users <= 0.0:
+        return np.zeros((n_items, n_items), dtype=np.float64)
     C = X_bin.T @ X_bin
-    p_i = X_bin.sum(axis=0) / float(n_users)
-    p_ij = C / float(n_users)
+    p_i = X_bin.sum(axis=0) / active_users
+    p_ij = C / active_users
     denom = np.outer(p_i, p_i)
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = (p_ij + eps) / np.where(denom > 0.0, denom + eps, 1.0)
@@ -342,7 +345,7 @@ def save_max_cf_models(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(
         out_path,
-        item_ids=np.asarray(item_ids, dtype=object),
+        item_ids=np.asarray(item_ids, dtype=str),
         ease=ease.astype(np.float32),
         rp3beta=rp3beta.astype(np.float32),
         ppmi=ppmi.astype(np.float32),
@@ -350,7 +353,7 @@ def save_max_cf_models(
         confirmed_counts=confirmed_counts.astype(np.float32),
         total_counts=total_counts.astype(np.float32),
         trending_raw=trending_raw.astype(np.float32),
-        meta_json=np.asarray([json.dumps(meta or {})], dtype=object),
+        meta_json=np.asarray([json.dumps(meta or {})], dtype=str),
     )
 
 

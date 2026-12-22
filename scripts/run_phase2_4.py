@@ -42,7 +42,7 @@ from scripts.evaluate_part2 import (
     bootstrap_ci,
     paired_bootstrap_pvalue,
 )
-from src.config import IST, resolve_device, settings
+from src.config import IST, RECENCY_DECAY_LAMBDA_DAYS, resolve_device, settings
 from src.models.bm25_retriever import BM25Retriever, rrf_fuse, scores_to_ranks
 from src.models.build_cf import (
     build_interaction_matrix,
@@ -253,6 +253,7 @@ def _eval_slice_a_model(
             cidx = cands.index(held_out)
             misses.append(
                 {
+                    "seed_titles": [cat_by_id[s].title for s in train_items if s in cat_by_id],
                     "held_out_title": cat_by_id[held_out].title,
                     "is_long_tail": held_out not in head_ws_ids,
                     "predicted_rank": int(m_pre["rank"]),
@@ -262,6 +263,7 @@ def _eval_slice_a_model(
                     "raw_cf": round(cf_list[cidx], 4),
                     "log_pop": round(pop_list[cidx], 4),
                     "final": round(cal_map[held_out], 4),
+                    "top_3_predicted_titles": [cat_by_id[cid].title for cid, _ in hyb_scored[:3]],
                 }
             )
 
@@ -336,6 +338,7 @@ def _eval_slice_b_calibrated_loo(
                 "profession": prof,
                 "yearOfGraduation": yog,
                 "class": str(row.get("class", "")).strip(),
+                "schoolClass": str(row.get("schoolClass", "")).strip(),
             }
 
     conf = interactions_df[
@@ -377,6 +380,7 @@ def _eval_slice_b_calibrated_loo(
             profession=prof["profession"] or None,
             user_class=prof["class"] or None,
             year_of_graduation=prof["yearOfGraduation"] or None,
+            school_class=prof["schoolClass"] or None,
             interactions=(),
             use_query_prefix=True,
             use_normalized_profile=True,
@@ -509,9 +513,23 @@ def main() -> int:
     ].copy()
     df_np["weight"] = df_np["weight"].astype(float)
     df_np["is_confirmed_ownership"] = df_np["is_confirmed_ownership"].astype(bool)
+
+    def _ts_epoch(raw: Any) -> float:
+        s = str(raw or "").strip()
+        if not s or s.lower() in {"nan", "null", "none", "nat"}:
+            return float("-inf")
+        try:
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=IST)
+            return dt.timestamp()
+        except ValueError:
+            return float("-inf")
+
+    df_np["_ts_sort"] = df_np["timestamp_iso"].map(_ts_epoch) if "timestamp_iso" in df_np.columns else float("-inf")
     df_np = df_np.sort_values(
-        by=["user_id", "item_id", "weight", "is_confirmed_ownership"],
-        ascending=[True, True, False, False],
+        by=["user_id", "item_id", "weight", "is_confirmed_ownership", "_ts_sort"],
+        ascending=[True, True, False, False, False],
     ).drop_duplicates(subset=["user_id", "item_id"], keep="first")
 
     now_ts = eval_now.timestamp()
@@ -521,17 +539,9 @@ def main() -> int:
         if uid not in u_pos or iid not in i_pos:
             continue
         conf_mask[u_pos[uid], i_pos[iid]] = bool(row["is_confirmed_ownership"])
-        ts_raw = str(row.get("timestamp_iso", "")).strip()
-        age_days = 0.0
-        if ts_raw and ts_raw.lower() not in {"nan", "null", "none", "nat"}:
-            try:
-                dt = datetime.fromisoformat(ts_raw.replace("Z", "+00:00"))
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=IST)
-                age_days = max((now_ts - dt.timestamp()) / 86400.0, 0.0)
-            except ValueError:
-                pass
-        trend_contrib[u_pos[uid], i_pos[iid]] = float(row["weight"]) * math.exp(-0.05 * age_days)
+        ts_val = float(row["_ts_sort"])
+        age_days = max((now_ts - ts_val) / 86400.0, 0.0) if ts_val != float("-inf") else 0.0
+        trend_contrib[u_pos[uid], i_pos[iid]] = float(row["weight"]) * math.exp(-RECENCY_DECAY_LAMBDA_DAYS * age_days)
 
     conf_only = df_np[
         (df_np["is_confirmed_ownership"] == True)  # noqa: E712

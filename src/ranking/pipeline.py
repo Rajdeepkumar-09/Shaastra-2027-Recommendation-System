@@ -107,6 +107,11 @@ class RecommendationService:
         cf_model_name: str = "ease",
         use_calibration: bool = False,
         w_prior: float = 0.25,
+        cross_encoder: Any | None = None,
+        enriched_by_id: dict[str, Any] | None = None,
+        use_cross_encoder: bool = False,
+        ce_mode: str = "blend",
+        w_ce: float = 0.35,
     ) -> None:
         self.catalog = catalog
         self.catalog_by_id: dict[str, CatalogItem] = {item.item_id: item for item in catalog}
@@ -129,6 +134,11 @@ class RecommendationService:
         self.cf_model_name = cf_model_name
         self.use_calibration = use_calibration
         self.w_prior = w_prior
+        self.cross_encoder = cross_encoder
+        self.enriched_by_id = enriched_by_id
+        self.use_cross_encoder = use_cross_encoder
+        self.ce_mode = ce_mode
+        self.w_ce = w_ce
 
         # Precompute once at init instead of rebuilding 3x per /home request
         self._embeddings_by_id: dict[str, np.ndarray] | None = (
@@ -442,6 +452,7 @@ class RecommendationService:
             if (
                 self.demographic_priors is not None
                 and not has_seeds
+                and signal_mode == "zero_click_profile"
                 and eligible_rows[0][0].vertical == Vertical.WORKSHOP
             ):
                 role_to_class = {
@@ -469,6 +480,98 @@ class RecommendationService:
                 has_seeds=bool(seed_weights),
                 w_prior=self.w_prior,
             )
+
+        # Phase 2.5 Full-Catalog Cross-Encoder Reranking (profile="max" only)
+        if (
+            use_hybrid
+            and self.accuracy_profile == "max"
+            and self.use_cross_encoder
+            and self.cross_encoder is not None
+            and eligible_rows
+        ):
+            from src.models.reranker_ce import build_user_card
+            from src.ranking.scorer import log1p_norm, score_calibrated_pool
+
+            seed_item_objs = [
+                self.catalog_by_id[sid]
+                for sid in seed_weights
+                if sid in self.catalog_by_id
+            ]
+            user_card = build_user_card(
+                role=req.role.value,
+                specialization=req.specialization,
+                course=req.course,
+                profession=req.profession,
+                interests=req.interests,
+                seed_items=seed_item_objs,
+                enriched_by_id=self.enriched_by_id,
+            )
+            cand_items = [item for item, _, _ in eligible_rows]
+            ce_raw, ce_cal = self.cross_encoder.score_candidates(
+                user_card, cand_items, self.enriched_by_id
+            )
+            cids = [item.item_id for item in cand_items]
+            if self.ce_mode == "only":
+                ce_list = [ce_raw[cid] for cid in cids]
+                # Replace dense semantic score with raw CE logits inside calibration
+                if self.max_cf_artifacts is not None:
+                    cf_arr = self.max_cf_artifacts.score_seeds(
+                        cids, seed_weights, model_name=self.cf_model_name
+                    ).tolist()
+                    pop_arr = self.max_cf_artifacts.log_pop_scores(cids).tolist()
+                else:
+                    cf_arr = None
+                    pop_arr = [0.0 for _ in cids]
+                prior_arr_ce: list[float] | None = None
+                if (
+                    self.demographic_priors is not None
+                    and not seed_weights
+                    and signal_mode == "zero_click_profile"
+                    and cand_items[0].vertical == Vertical.WORKSHOP
+                ):
+                    from src.etl.normalize_profile import normalize_user_profile
+
+                    role_to_class = {
+                        "school_student": "SCHOOL",
+                        "industry": "PROFESSIONAL",
+                        "college_student": "COLLEGE",
+                        "general_public": None,
+                    }
+                    norm = normalize_user_profile(
+                        specialization=req.specialization,
+                        course=req.course,
+                        profession=req.profession,
+                        user_class=role_to_class.get(req.role.value),
+                    )
+                    prior_arr_ce = [
+                        self.demographic_priors.get_prior(cid, norm.primary_branch, norm.year_tier)
+                        for cid in cids
+                    ]
+                calibrated_scores = score_calibrated_pool(
+                    cids,
+                    ce_list,
+                    cf_scores=cf_arr,
+                    pop_scores=pop_arr,
+                    prior_scores=prior_arr_ce,
+                    has_seeds=bool(seed_weights),
+                    w_prior=self.w_prior,
+                )
+            else:
+                # Blend calibrated CE score smoothly on top of Phase 2.4 calibrated scores
+                base_map = calibrated_scores if calibrated_scores is not None else {
+                    item.item_id: self.scorer.score_item(
+                        item.item_id,
+                        semantic_score=raw_s,
+                        seed_item_weights=seed_weights,
+                        fallback_trending_score=self._fallback_score_map.get(item.item_id),
+                    )
+                    for item, raw_s, _ in eligible_rows
+                }
+                w_ce_clamped = min(1.0, max(0.0, float(self.w_ce)))
+                calibrated_scores = {
+                    cid: round((1.0 - w_ce_clamped) * base_map[cid] + w_ce_clamped * ce_cal[cid], 6)
+                    for cid in cids
+                }
 
         items_out: list[RecommendedItem] = []
         for item, raw_score, res in eligible_rows:

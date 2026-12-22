@@ -254,7 +254,7 @@ def load_max_cf_artifacts(max_artifacts_dir: Path) -> MaxCFArtifacts | None:
     if not path.exists():
         return None
     try:
-        data = np.load(path, allow_pickle=True)
+        data = np.load(path, allow_pickle=False)
         item_ids = [str(x) for x in data["item_ids"].tolist()]
         meta_raw = data["meta_json"].tolist()[0] if "meta_json" in data else "{}"
         meta = json.loads(str(meta_raw))
@@ -319,9 +319,10 @@ def score_calibrated_pool(
         pr_raw = np.asarray(prior_scores, dtype=np.float64)
         if float(np.std(pr_raw)) >= 1e-8:
             pr_cal = zscore_sigmoid(pr_raw)
-            wc = max(0.0, 1.0 - w_prior - 0.15)
             wp = 0.15
-            blended = wc * sem_cal + w_prior * pr_cal + wp * pop_arr
+            wc = max(0.0, 1.0 - w_prior - wp)
+            tw = wc + w_prior + wp
+            blended = (wc * sem_cal + w_prior * pr_cal + wp * pop_arr) / max(tw, 1e-9)
         else:
             blended = 0.80 * sem_cal + 0.20 * pop_arr
     else:
