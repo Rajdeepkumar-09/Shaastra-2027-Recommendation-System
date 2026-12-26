@@ -47,7 +47,15 @@ class _TinyEmbedder:
 
 def test_accuracy_profile_config_default_and_override(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ACCURACY_PROFILE", raising=False)
-    assert Settings().accuracy_profile == "fast"
+    monkeypatch.delenv("MAX_USE_CROSS_ENCODER", raising=False)
+    default_cfg = Settings()
+    assert default_cfg.accuracy_profile == "max"
+    assert default_cfg.max_use_cross_encoder is True
+    monkeypatch.setenv("ACCURACY_PROFILE", "fast")
+    monkeypatch.setenv("MAX_USE_CROSS_ENCODER", "false")
+    fast_cfg = Settings()
+    assert fast_cfg.accuracy_profile == "fast"
+    assert fast_cfg.max_use_cross_encoder is False
     monkeypatch.setenv("ACCURACY_PROFILE", "max")
     assert Settings().accuracy_profile == "max"
     monkeypatch.setenv("ACCURACY_PROFILE", "invalid_mode")

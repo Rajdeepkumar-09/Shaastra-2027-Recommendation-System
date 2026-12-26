@@ -59,15 +59,22 @@ async def _cache_set(cache, key: str, value, *, ttl_seconds: float) -> None:
     cache.set(key, value, ttl_seconds=ttl_seconds)
 
 
+def _acquire_timeout_for(service, timeout_s: float) -> float:
+    if getattr(service, "accuracy_profile", "fast") == "max":
+        return min(1.0, timeout_s * 0.5)
+    return SEMAPHORE_ACQUIRE_TIMEOUT_SECONDS
+
+
 async def _run_bounded(
     sem: asyncio.Semaphore,
     fn: Callable[..., T],
     *args,
     timeout_s: float,
+    acquire_timeout_s: float = SEMAPHORE_ACQUIRE_TIMEOUT_SECONDS,
     **kwargs,
 ) -> T:
-    """Acquire semaphore quickly (0.03s) before dispatching to threadpool; shed load if full."""
-    await asyncio.wait_for(sem.acquire(), timeout=SEMAPHORE_ACQUIRE_TIMEOUT_SECONDS)
+    """Acquire semaphore before dispatching to threadpool; shed load if saturated."""
+    await asyncio.wait_for(sem.acquire(), timeout=acquire_timeout_s)
     try:
         return await asyncio.wait_for(
             asyncio.to_thread(fn, *args, **kwargs),
@@ -107,6 +114,7 @@ async def recommend_home(payload: HomeRecommendRequest, request: Request) -> Hom
             service.recommend_home,
             payload,
             timeout_s=timeout_s,
+            acquire_timeout_s=_acquire_timeout_for(service, timeout_s),
             force_baseline=force_baseline,
         )
     except asyncio.TimeoutError:
@@ -168,6 +176,7 @@ async def recommend_similar(
             service.recommend_similar,
             item_id,
             timeout_s=timeout_s,
+            acquire_timeout_s=_acquire_timeout_for(service, timeout_s),
             role=role,
             registered_item_ids=reg_list,
             passport_tier_rank=passport_tier_rank,
@@ -219,6 +228,7 @@ async def recommend_itinerary(
             service.recommend_itinerary,
             payload,
             timeout_s=timeout_s,
+            acquire_timeout_s=_acquire_timeout_for(service, timeout_s),
         )
     except asyncio.TimeoutError:
         logger.warning("recommend_itinerary shed or timed out; returning empty list.")

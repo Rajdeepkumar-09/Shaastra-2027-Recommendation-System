@@ -156,7 +156,10 @@ class Settings(BaseSettings):
         default="memory", validation_alias="CACHE_BACKEND"
     )
     accuracy_profile: Literal["fast", "max"] = Field(
-        default="fast", validation_alias="ACCURACY_PROFILE"
+        default="max", validation_alias="ACCURACY_PROFILE"
+    )
+    max_use_cross_encoder: bool = Field(
+        default=True, validation_alias="MAX_USE_CROSS_ENCODER"
     )
     redis_url: str = Field(
         default="redis://localhost:6379/0", validation_alias="REDIS_URL"

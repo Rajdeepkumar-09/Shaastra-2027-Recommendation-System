@@ -24,18 +24,20 @@ logger = logging.getLogger(__name__)
 
 def build_recommendation_service(
     *,
-    profile: Literal["fast", "max"] = "fast",
+    profile: Literal["fast", "max"] = "max",
     artifacts_dir: Path | None = None,
     cache: Any | None = None,
+    use_cross_encoder: bool | None = None,
 ) -> RecommendationService:
     """Build and warm up a `RecommendationService` for the requested accuracy profile.
 
-    - `fast`: Part 1 artifacts (`bge-small-en-v1.5`, FP32, `settings.retrieval_timeout_ms`).
-    - `max`: `data/artifacts/max/` artifacts (`bge-large-en-v1.5`, BM25, RP3beta CF,
-      zero-PII demographic priors, cross-encoder, and pure-JSON `ltr_weights.json`)
-      with timeout budget `max(settings.retrieval_timeout_ms, 2000)` ms.
+    - `max` (default): `data/artifacts/max/` artifacts (`bge-large-en-v1.5`, BM25,
+      RP3beta CF, zero-PII demographic priors, optional cross-encoder controlled by
+      `use_cross_encoder` / `settings.max_use_cross_encoder`, and pure-JSON
+      `ltr_weights.json`) with timeout budget `max(settings.retrieval_timeout_ms, 2000)` ms.
       If cross-encoder loading/warmup fails, degrades cleanly to LTR-only
       (`cross_encoder=None`, `use_cross_encoder=False`).
+    - `fast`: Part 1 artifacts (`bge-small-en-v1.5`, FP32, `settings.retrieval_timeout_ms`).
     """
     resolved_artifacts = artifacts_dir if artifacts_dir is not None else settings.artifacts_dir
     catalog = load_catalog(settings.catalog_path)
@@ -117,28 +119,34 @@ def build_recommendation_service(
             logger.exception("Failed to initialize max embedder %s", model_name)
             embedder = None
 
-        try:
-            from src.models.reranker_ce import DEFAULT_CE_CACHE_PATH, CrossEncoderReranker
+        enable_ce = (
+            settings.max_use_cross_encoder if use_cross_encoder is None else use_cross_encoder
+        )
+        if enable_ce:
+            try:
+                from src.models.reranker_ce import DEFAULT_CE_CACHE_PATH, CrossEncoderReranker
 
-            ce_model = "BAAI/bge-reranker-large"
-            if ltr_bundle and ltr_bundle.cross_vertical.get("ce_model"):
-                ce_model = str(ltr_bundle.cross_vertical["ce_model"])
-            cross_encoder = CrossEncoderReranker(
-                model_name=ce_model,
-                device=resolve_device(),
-                batch_size=16,
-                cache_path=DEFAULT_CE_CACHE_PATH,
-                use_fp16_on_cuda=True,
-            )
-            # Warm up CE weights + CUDA kernels so first live request doesn't hit 2.0s timeout
-            ce_model_obj = cross_encoder._ensure_loaded()
-            ce_model_obj.predict(
-                [("warmup query", "warmup doc")],
-                batch_size=1,
-                show_progress_bar=False,
-            )
-        except Exception:
-            logger.exception("Failed to initialize cross-encoder for max profile.")
+                ce_model = "BAAI/bge-reranker-large"
+                if ltr_bundle and ltr_bundle.cross_vertical.get("ce_model"):
+                    ce_model = str(ltr_bundle.cross_vertical["ce_model"])
+                cross_encoder = CrossEncoderReranker(
+                    model_name=ce_model,
+                    device=resolve_device(),
+                    batch_size=16,
+                    cache_path=DEFAULT_CE_CACHE_PATH,
+                    use_fp16_on_cuda=True,
+                )
+                # Warm up CE weights + CUDA kernels so first live request doesn't hit 2.0s timeout
+                ce_model_obj = cross_encoder._ensure_loaded()
+                ce_model_obj.predict(
+                    [("warmup query", "warmup doc")],
+                    batch_size=1,
+                    show_progress_bar=False,
+                )
+            except Exception:
+                logger.exception("Failed to initialize cross-encoder for max profile.")
+                cross_encoder = None
+        else:
             cross_encoder = None
 
         timeout_s = max(settings.retrieval_timeout_ms, 2000) / 1000.0

@@ -190,7 +190,7 @@ class RecommendationService:
 
     @property
     def cf_loaded(self) -> bool:
-        return self.cf_artifacts is not None
+        return (self.cf_artifacts is not None) or (self.max_cf_artifacts is not None)
 
     def _fallback_candidates(self, vertical: Vertical) -> list[tuple[CatalogItem, float]]:
         rail_map = {

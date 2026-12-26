@@ -26,7 +26,7 @@ from typing import Any, Literal
 import pandas as pd
 import streamlit as st
 
-from src.config import FESTIVAL_DATES, IST
+from src.config import FESTIVAL_DATES, IST, settings
 from src.etl.normalize_profile import normalize_user_profile
 from src.models.build_index import load_catalog
 from src.models.reranker_ce import build_user_card
@@ -486,9 +486,14 @@ def main() -> None:
     # ------------------------- Sidebar -------------------------
     with st.sidebar:
         st.header("Profile & Constraints")
+        has_fast_artifacts = (settings.artifacts_dir / "faiss_index.bin").exists()
+        has_max_artifacts = (settings.artifacts_dir / "max" / "faiss_index.bin").exists()
+        mode_options = ["max", "fast"]
+        if has_fast_artifacts and has_max_artifacts:
+            mode_options.append("Compare fast vs. max")
         mode = st.radio(
             "Inference Mode",
-            options=["fast", "max", "Compare fast vs. max"],
+            options=mode_options,
             index=0,
             key="ui_mode",
         )
