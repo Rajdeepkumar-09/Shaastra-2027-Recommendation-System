@@ -1,0 +1,4 @@
+# Interactive Streamlit test UI dependencies (separate from core serving requirements)
+# Install via:
+#   uv pip install --python .venv\Scripts\python.exe -r requirements-ui.txt
+streamlit>=1.40.0
