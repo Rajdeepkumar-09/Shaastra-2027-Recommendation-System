@@ -209,6 +209,10 @@ class Settings(BaseSettings):
         default=None,
         validation_alias="TELEMETRY_LOG_PATH",
     )
+    cors_origins: str = Field(
+        default="",
+        validation_alias="CORS_ORIGINS",
+    )
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
 
 

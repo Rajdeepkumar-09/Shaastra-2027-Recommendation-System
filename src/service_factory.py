@@ -39,6 +39,9 @@ def build_recommendation_service(
       (`cross_encoder=None`, `use_cross_encoder=False`).
     - `fast`: Part 1 artifacts (`bge-small-en-v1.5`, FP32, `settings.retrieval_timeout_ms`).
     """
+    if profile not in ("fast", "max"):
+        raise ValueError(f"Unknown accuracy profile: {profile!r}. Expected 'fast' or 'max'.")
+
     resolved_artifacts = artifacts_dir if artifacts_dir is not None else settings.artifacts_dir
     catalog = load_catalog(settings.catalog_path)
 
@@ -50,7 +53,14 @@ def build_recommendation_service(
         )
         fallback = load_fallback_trending(max_dir / "fallback_trending.json")
         if not any(fallback.values()):
-            fallback = build_fallback_trending(catalog, settings.interactions_path)
+            try:
+                fallback = build_fallback_trending(catalog, settings.interactions_path)
+            except Exception:
+                logger.warning(
+                    "Could not build fallback trending from %s; starting with empty fallback.",
+                    settings.interactions_path,
+                )
+                fallback = {}
 
         cf_artifacts = load_cf_artifacts(resolved_artifacts)
         max_cf = load_max_cf_artifacts(max_dir)
@@ -65,7 +75,9 @@ def build_recommendation_service(
         try:
             from src.etl.enrich_catalog import load_enriched_catalog
 
-            enriched_by_id = load_enriched_catalog(Path("data/processed/catalog_enriched.json"))
+            enriched_by_id = load_enriched_catalog(
+                settings.catalog_path.parent / "catalog_enriched.json"
+            )
         except Exception:
             logger.exception("Failed to load catalog_enriched.json for max profile.")
 
@@ -124,7 +136,7 @@ def build_recommendation_service(
         )
         if enable_ce:
             try:
-                from src.models.reranker_ce import DEFAULT_CE_CACHE_PATH, CrossEncoderReranker
+                from src.models.reranker_ce import CrossEncoderReranker
 
                 ce_model = "BAAI/bge-reranker-large"
                 if ltr_bundle and ltr_bundle.cross_vertical.get("ce_model"):
@@ -133,7 +145,7 @@ def build_recommendation_service(
                     model_name=ce_model,
                     device=resolve_device(),
                     batch_size=16,
-                    cache_path=DEFAULT_CE_CACHE_PATH,
+                    cache_path=max_dir / "ce_scores_cache.json",
                     use_fp16_on_cuda=True,
                 )
                 # Warm up CE weights + CUDA kernels so first live request doesn't hit 2.0s timeout
@@ -182,7 +194,7 @@ def build_recommendation_service(
             ),
         )
 
-    # Default: `fast` (Part 1 unchanged behavior)
+    # `fast`: Part 1 unchanged behavior
     fallback = load_fallback_trending(resolved_artifacts / "fallback_trending.json")
     if not any(fallback.values()):
         fallback = build_fallback_trending(catalog, settings.interactions_path)

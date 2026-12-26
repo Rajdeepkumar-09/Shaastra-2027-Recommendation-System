@@ -301,6 +301,9 @@ def apply_preset_to_state(preset_name: str, preset_data: dict[str, Any], valid_i
     st.session_state["ui_ioh_slot"] = slot if slot in {s.value for s in SelectedSlot} else "None"
     st.session_state["ui_pwd"] = bool(req.get("is_person_with_disability", False))
     st.session_state["ui_soft_warn"] = bool(req.get("allow_unknown_batch_soft_warning", False))
+    st.session_state["ui_selected_session_labels"] = dict(
+        req.get("selected_session_labels") or {}
+    )
     st.session_state["ui_user_id"] = str(req.get("user_id") or f"ui_{preset_name.lower()}")
     st.session_state["last_preset"] = preset_name
 
@@ -324,6 +327,7 @@ def build_home_request_from_state() -> HomeRecommendRequest:
         attending_days=list(st.session_state.get("ui_attending_days", [])),
         ioh_selected_slot=SelectedSlot(slot_raw) if slot_raw != "None" else None,
         is_person_with_disability=bool(st.session_state.get("ui_pwd", False)),
+        selected_session_labels=dict(st.session_state.get("ui_selected_session_labels", {})),
         allow_unknown_batch_soft_warning=bool(st.session_state.get("ui_soft_warn", False)),
         top_k_per_rail=int(st.session_state.get("ui_top_k", 5)),
     )
@@ -385,7 +389,7 @@ def render_single_home_view(
     latency_ms: float,
     catalog_by_id: dict[str, CatalogItem],
 ) -> None:
-    m1, m2, m3, m4, m5 = st.columns(5)
+    m1, m2, m3, m4, m5 = st.columns([0.8, 1.5, 0.9, 1.2, 1.2])
     m1.metric("Profile", profile)
     m2.metric("Strategy", resp.strategy)
     m3.metric("Latency", f"{latency_ms:.1f} ms")
@@ -488,9 +492,15 @@ def main() -> None:
         st.header("Profile & Constraints")
         has_fast_artifacts = (settings.artifacts_dir / "faiss_index.bin").exists()
         has_max_artifacts = (settings.artifacts_dir / "max" / "faiss_index.bin").exists()
-        mode_options = ["max", "fast"]
+        mode_options: list[str] = []
+        if has_max_artifacts:
+            mode_options.append("max")
+        if has_fast_artifacts:
+            mode_options.append("fast")
         if has_fast_artifacts and has_max_artifacts:
             mode_options.append("Compare fast vs. max")
+        if not mode_options:
+            mode_options = ["max"]
         mode = st.radio(
             "Inference Mode",
             options=mode_options,
@@ -630,15 +640,29 @@ def main() -> None:
             key="ui_active_day",
         )
         confirmed_intervals, _ = get_confirmed_and_soft_intervals(req, catalog_by_id)
+        confirmed_set = {
+            (s.astimezone(IST), e.astimezone(IST)) for s, e in confirmed_intervals
+        }
         blocked_today: list[tuple[datetime, datetime, str]] = []
         for iid in req.registered_item_ids:
             it = catalog_by_id.get(iid)
             if it is None:
                 continue
-            for sess in it.sessions:
+            chosen = req.selected_session_labels.get(iid, "").strip().lower()
+            if it.session_mode == SessionMode.CHOOSE_ONE:
+                if chosen:
+                    matched = [s for s in it.sessions if s.label.strip().lower() == chosen]
+                    target_sessions = matched if matched else it.sessions
+                elif req.allow_unknown_batch_soft_warning:
+                    continue
+                else:
+                    target_sessions = it.sessions
+            else:
+                target_sessions = it.sessions
+            for sess in target_sessions:
                 s_dt = datetime.fromisoformat(sess.start_iso).astimezone(IST)
                 e_dt = datetime.fromisoformat(sess.end_iso).astimezone(IST)
-                if s_dt.date().isoformat() == active_day:
+                if s_dt.date().isoformat() == active_day and (s_dt, e_dt) in confirmed_set:
                     blocked_today.append((s_dt, e_dt, f"{it.title} ({sess.label})"))
         blocked_today.sort(key=lambda x: x[0])
 

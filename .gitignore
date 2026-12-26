@@ -1,6 +1,11 @@
 # Raw production exports & PII (NEVER COMMIT)
-prod_data_export.zip
 *.zip
+*.tar.gz
+*.tgz
+*.7z
+*.xlsx
+*.xls
+*.parquet
 data/raw/
 data/anonymized/
 data/telemetry/
@@ -13,19 +18,36 @@ data/telemetry/
 *.md
 !README.md
 
-# Processed artifacts & generated models
+# Processed artifacts, generated models & atomic-write temps
 data/processed/*.json
-data/processed/*.parquet
-data/artifacts/*.bin
-data/artifacts/*.npy
-data/artifacts/*.json
+data/artifacts/**/*.bin
+data/artifacts/**/*.npy
+data/artifacts/**/*.pkl
+data/artifacts/**/*.npz
+data/artifacts/**/*.json
+data/artifacts/max/_bench_*/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.tmp
+.hf_cache/
 
-# Secrets & environment files
+# Logs & telemetry outside data/telemetry/
+*.log
+*.jsonl
+*.ndjson
+
+# Secrets, keys & environment files
 .env
 *.env
+.env.*
 !.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
 
-# Python virtual environments & caches
+# Python virtual environments, notebooks & caches
 .venv/
 venv/
 __pycache__/
@@ -34,6 +56,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
 *.egg-info/
 dist/
 build/

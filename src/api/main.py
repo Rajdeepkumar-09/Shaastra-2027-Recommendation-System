@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.routes import router
 from src.config import IST, settings
@@ -56,6 +57,17 @@ def create_app(
         version="1.0.0",
         lifespan=lifespan,
     )
+    raw_origins = settings.cors_origins.strip()
+    if raw_origins:
+        origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+        if origins:
+            app.add_middleware(
+                CORSMiddleware,
+                allow_origins=origins,
+                allow_credentials=("*" not in origins),
+                allow_methods=["GET", "POST", "OPTIONS"],
+                allow_headers=["*"],
+            )
     app.include_router(router)
     return app
 
