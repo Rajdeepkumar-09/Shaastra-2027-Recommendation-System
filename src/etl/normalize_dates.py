@@ -14,6 +14,8 @@ from src.schemas.catalog import Coordinates, Session
 MONTH_MAP: dict[str, int] = {
     "jan": 1,
     "january": 1,
+    "janurary": 1,
+    "januray": 1,
     "feb": 2,
     "february": 2,
     "mar": 3,

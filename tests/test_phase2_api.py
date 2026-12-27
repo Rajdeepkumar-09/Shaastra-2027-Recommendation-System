@@ -23,6 +23,7 @@ from src.schemas import (
     IOHMetadata,
     PassportMetadata,
     PassportType,
+    RegistrationStatus,
     Session,
     SessionMode,
     ShowCategory,
@@ -305,8 +306,8 @@ def test_real_faiss_artifacts_integration_smoke() -> None:
     catalog = load_catalog(catalog_path)
     retriever = SemanticRetriever.load(catalog, artifacts_dir)
 
-    # 31 workshops + 37 events + 20 IOH labs = 88 (4 passports excluded)
-    assert retriever.index.ntotal == 88
+    expected_non_passport = sum(1 for item in catalog if item.vertical != Vertical.PASSPORT)
+    assert retriever.index.ntotal == expected_non_passport
     assert all(item.vertical != Vertical.PASSPORT for item in retriever.items)
     norms = np.linalg.norm(retriever.embeddings, axis=1)
     assert np.allclose(norms, 1.0, atol=1e-4)
@@ -320,4 +321,12 @@ def test_real_faiss_artifacts_integration_smoke() -> None:
 
     fallback = json.loads((artifacts_dir / "fallback_trending.json").read_text(encoding="utf-8"))
     assert set(fallback.keys()) == {"workshops", "events", "ioh_labs"}
-    assert len(fallback["workshops"]) == 30  # 31 minus 1 CLOSED workshop
+    expected_open_workshops = sum(
+        1
+        for item in catalog
+        if item.vertical == Vertical.WORKSHOP
+        and item.is_active
+        and item.registration_status != RegistrationStatus.CLOSED
+        and item.seats_remaining != 0
+    )
+    assert len(fallback["workshops"]) == expected_open_workshops

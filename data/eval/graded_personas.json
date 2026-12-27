@@ -9,7 +9,13 @@
       "specialization": "Biotechnology",
       "interests": [],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06"],
+      "attending_days": [
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04",
+        "2027-01-05",
+        "2027-01-06"
+      ],
       "is_person_with_disability": false
     },
     "workshop_grades": {
@@ -41,7 +47,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Computer Science and AI",
-      "interests": ["Generative AI", "LLMs", "Voice Agents"],
+      "interests": [
+        "Generative AI",
+        "LLMs",
+        "Voice Agents"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -76,7 +86,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "AIML",
-      "interests": ["Computer Vision", "Robotics", "Autonomous Systems"],
+      "interests": [
+        "Computer Vision",
+        "Robotics",
+        "Autonomous Systems"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -92,9 +106,9 @@
       "9891694d-2318-470d-b630-3d6bbdf44862": 3,
       "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 3,
       "7d2f51d4-ba5f-4c1b-8c64-6a66906b1468": 3,
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 2,
       "823e42d3-568f-4cbb-b5cb-a6e6852db94b": 2,
-      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 2
+      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 2
     },
     "ioh_grades": {
       "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
@@ -111,7 +125,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Cybersecurity",
-      "interests": ["Cybersecurity", "Ethical Hacking", "Cloud"],
+      "interests": [
+        "Cybersecurity",
+        "Ethical Hacking",
+        "Cloud"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -143,7 +161,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Software Engineering",
-      "interests": ["Full Stack", "Cloud Computing", "Game Development"],
+      "interests": [
+        "Full Stack",
+        "Cloud Computing",
+        "Game Development"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -175,7 +197,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Electronics and Communication",
-      "interests": ["IoT", "Arduino", "Embedded Systems"],
+      "interests": [
+        "IoT",
+        "Arduino",
+        "Embedded Systems"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -188,10 +214,10 @@
       "df1ec904-2aa8-4e94-ab14-83a402ee5025": 2
     },
     "event_grades": {
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "9891694d-2318-470d-b630-3d6bbdf44862": 2,
       "823e42d3-568f-4cbb-b5cb-a6e6852db94b": 2,
-      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 2
+      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 3,
@@ -208,8 +234,14 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Electrical Engineering",
-      "interests": ["PCB Design", "Electric Vehicles", "Power Electronics"],
-      "registered_item_ids": ["832a7733-4747-4dd1-b473-e4d1687f2b4c"],
+      "interests": [
+        "PCB Design",
+        "Electric Vehicles",
+        "Power Electronics"
+      ],
+      "registered_item_ids": [
+        "832a7733-4747-4dd1-b473-e4d1687f2b4c"
+      ],
       "attending_days": [],
       "is_person_with_disability": false
     },
@@ -220,9 +252,9 @@
       "4b2854c0-adf0-4ea1-b683-914286c1c719": 2
     },
     "event_grades": {
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "2a7bbd58-3452-4b47-82ba-ee0ef22a0ef5": 2,
-      "9891694d-2318-470d-b630-3d6bbdf44862": 2
+      "9891694d-2318-470d-b630-3d6bbdf44862": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 3,
@@ -251,9 +283,9 @@
       "4b2854c0-adf0-4ea1-b683-914286c1c719": 2
     },
     "event_grades": {
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "9891694d-2318-470d-b630-3d6bbdf44862": 2,
-      "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 2
+      "da3402e3-b6c2-4f9a-aa88-2af4defdd3e0": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-64fc40a6-c962-5a5e-8064-03070e3d6aa8": 3,
@@ -270,7 +302,11 @@
       "role": "college_student",
       "course": "M.Tech",
       "specialization": "Biomedical Engineering",
-      "interests": ["Medical Imaging", "Healthcare AI", "Brain Computer Interface"],
+      "interests": [
+        "Medical Imaging",
+        "Healthcare AI",
+        "Brain Computer Interface"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -301,7 +337,11 @@
       "role": "college_student",
       "course": "M.Sc",
       "specialization": "Microbiology",
-      "interests": ["Immunology", "Molecular Biology", "Biomimicry"],
+      "interests": [
+        "Immunology",
+        "Molecular Biology",
+        "Biomimicry"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -331,7 +371,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Mechanical Engineering",
-      "interests": ["CAD", "CFD", "Automotive"],
+      "interests": [
+        "CAD",
+        "CFD",
+        "Automotive"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -344,9 +388,9 @@
     },
     "event_grades": {
       "2a7bbd58-3452-4b47-82ba-ee0ef22a0ef5": 3,
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "9891694d-2318-470d-b630-3d6bbdf44862": 2,
-      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 1
+      "ebd3e464-7f0f-4c6f-beee-be0e1f046a13": 1,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-7064e68e-cbdb-5627-9fab-12a2f044b272": 3,
@@ -363,7 +407,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Metallurgical and Materials Engineering",
-      "interests": ["Batteries", "Sustainability", "Nanomaterials"],
+      "interests": [
+        "Batteries",
+        "Sustainability",
+        "Nanomaterials"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -405,7 +453,7 @@
     },
     "event_grades": {
       "9891694d-2318-470d-b630-3d6bbdf44862": 2,
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 1
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 1
     },
     "ioh_grades": {
       "ioh-429de6b8-8ccd-57c4-b453-ccc9f3f648a2": 3,
@@ -422,7 +470,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Aerospace Engineering",
-      "interests": ["Drones", "Rocketry", "Aerodynamics"],
+      "interests": [
+        "Drones",
+        "Rocketry",
+        "Aerodynamics"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -454,7 +506,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Ocean Engineering",
-      "interests": ["Fluid Dynamics", "Marine Robotics", "Waves"],
+      "interests": [
+        "Fluid Dynamics",
+        "Marine Robotics",
+        "Waves"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -483,7 +539,11 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Engineering Physics",
-      "interests": ["Quantum Computing", "Physics", "Microwaves"],
+      "interests": [
+        "Quantum Computing",
+        "Physics",
+        "Microwaves"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -540,7 +600,11 @@
       "role": "college_student",
       "course": "MBA",
       "specialization": "Finance",
-      "interests": ["Investing", "Finance", "Career Growth"],
+      "interests": [
+        "Investing",
+        "Finance",
+        "Career Growth"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -548,7 +612,6 @@
     "workshop_grades": {
       "abb054b5-2ae9-462e-a2dd-da8199d638a6": 3,
       "85faa97d-a9bb-431d-a8d9-4de8580be9d1": 3,
-      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 3,
       "9e30aed1-da29-43c5-af82-788440bceb0f": 2
     },
     "event_grades": {
@@ -570,14 +633,17 @@
       "role": "college_student",
       "course": "BBA",
       "specialization": "Marketing",
-      "interests": ["Digital Marketing", "Branding", "AI Marketing"],
+      "interests": [
+        "Digital Marketing",
+        "Branding",
+        "AI Marketing"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
     },
     "workshop_grades": {
       "85faa97d-a9bb-431d-a8d9-4de8580be9d1": 3,
-      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 3,
       "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2,
       "9e30aed1-da29-43c5-af82-788440bceb0f": 2
     },
@@ -597,21 +663,28 @@
     "request": {
       "user_id": "gp20",
       "role": "school_student",
-      "interests": ["JEE", "Innovation", "Robotics"],
+      "interests": [
+        "JEE",
+        "Innovation",
+        "Robotics"
+      ],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-02", "2027-01-03", "2027-01-04"],
+      "attending_days": [
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
+      ],
       "is_person_with_disability": false
     },
     "workshop_grades": {
-      "9ade8906-845d-4b48-85a4-4693bd87977e": 3,
       "26120d66-e4b6-4c24-ac45-fd47e2cd402a": 3
     },
     "event_grades": {
       "44e85017-b227-4c12-b13c-ff8479dd8a5d": 3,
       "12523b0c-7b7a-438e-a529-f87abebeadd4": 2,
       "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2,
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 2,
-      "7a37d6a0-6ade-4b57-a3ff-6b647b67cb02": 2
+      "7a37d6a0-6ade-4b57-a3ff-6b647b67cb02": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 2
     },
     "ioh_grades": {
       "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,
@@ -626,21 +699,27 @@
     "request": {
       "user_id": "gp21",
       "role": "school_student",
-      "interests": ["Quiz", "Science", "Puzzles"],
+      "interests": [
+        "Quiz",
+        "Science",
+        "Puzzles"
+      ],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-02", "2027-01-03"],
+      "attending_days": [
+        "2027-01-02",
+        "2027-01-03"
+      ],
       "is_person_with_disability": false
     },
     "workshop_grades": {
-      "26120d66-e4b6-4c24-ac45-fd47e2cd402a": 3,
-      "9ade8906-845d-4b48-85a4-4693bd87977e": 2
+      "26120d66-e4b6-4c24-ac45-fd47e2cd402a": 3
     },
     "event_grades": {
       "44e85017-b227-4c12-b13c-ff8479dd8a5d": 3,
       "12523b0c-7b7a-438e-a529-f87abebeadd4": 3,
       "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 3,
       "8b1c6e89-a509-448e-8108-15aa1edf3fb2": 2,
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 2
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 2
     },
     "ioh_grades": {
       "ioh-74283ba8-5726-5725-9cbf-7c3c4369180e": 3,
@@ -656,9 +735,16 @@
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Design",
-      "interests": ["Accessibility", "Human Factors", "Design"],
+      "interests": [
+        "Accessibility",
+        "Human Factors",
+        "Design"
+      ],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-03", "2027-01-04"],
+      "attending_days": [
+        "2027-01-03",
+        "2027-01-04"
+      ],
       "ioh_selected_slot": "3jan_forenoon",
       "is_person_with_disability": true
     },
@@ -679,13 +765,20 @@
   },
   {
     "persona_id": "GP23_PWD_General_Public",
-    "description": "General public visitor with accessibility needs visiting Jan 2–3.",
+    "description": "General public visitor with accessibility needs visiting Jan 2\u20133.",
     "request": {
       "user_id": "gp23",
       "role": "general_public",
-      "interests": ["Assistive Technology", "Healthcare", "Science"],
+      "interests": [
+        "Assistive Technology",
+        "Healthcare",
+        "Science"
+      ],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-02", "2027-01-03"],
+      "attending_days": [
+        "2027-01-02",
+        "2027-01-03"
+      ],
       "is_person_with_disability": true
     },
     "workshop_grades": {
@@ -693,9 +786,9 @@
       "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 1
     },
     "event_grades": {
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "0f52b731-b567-4e75-a9e5-11ed791158ba": 2,
-      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-9da57492-09a8-5ca6-badf-d5bf00a75221": 3,
@@ -706,28 +799,33 @@
   },
   {
     "persona_id": "GP24_Outstation_Jan2_3",
-    "description": "Outstation student with paid accommodation on Jan 2–3 only (online workshop still eligible).",
+    "description": "Outstation student with paid accommodation on Jan 2\u20133 only (online workshop still eligible).",
     "request": {
       "user_id": "gp24",
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Computer Science",
-      "interests": ["AI", "Web Development"],
+      "interests": [
+        "AI",
+        "Web Development"
+      ],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-02", "2027-01-03"],
+      "attending_days": [
+        "2027-01-02",
+        "2027-01-03"
+      ],
       "is_person_with_disability": false
     },
     "workshop_grades": {
       "dd4e7816-a58b-4f6a-a0a9-1dc06a155398": 3,
       "7fd50375-456a-4ded-b77e-05e76ae3917a": 3,
       "6dd7aa0e-5853-4e27-9ecd-9102318d8e6b": 3,
-      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 2,
       "706ffa60-c3fa-4cbe-ae76-9ce50b2990cf": 2
     },
     "event_grades": {
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "9891694d-2318-470d-b630-3d6bbdf44862": 2,
-      "8b1c6e89-a509-448e-8108-15aa1edf3fb2": 2
+      "8b1c6e89-a509-448e-8108-15aa1edf3fb2": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-2fc19fba-870c-595a-b77d-a049457c205d": 3,
@@ -737,21 +835,27 @@
   },
   {
     "persona_id": "GP25_Outstation_Jan5_6",
-    "description": "Student attending Jan 5–6 only (no IOH labs active on these days).",
+    "description": "Student attending Jan 5\u20136 only (no IOH labs active on these days).",
     "request": {
       "user_id": "gp25",
       "role": "college_student",
       "course": "B.Tech",
       "specialization": "Data Science",
-      "interests": ["AI", "Neuroscience", "Security"],
+      "interests": [
+        "AI",
+        "Neuroscience",
+        "Security"
+      ],
       "registered_item_ids": [],
-      "attending_days": ["2027-01-05", "2027-01-06"],
+      "attending_days": [
+        "2027-01-05",
+        "2027-01-06"
+      ],
       "is_person_with_disability": false
     },
     "workshop_grades": {
       "b0823786-56e6-4281-8130-1dad01abd688": 3,
       "98902d8b-7bd8-409a-af63-44f02b409b55": 3,
-      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 2,
       "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2
     },
     "event_grades": {
@@ -770,7 +874,11 @@
       "user_id": "gp26",
       "role": "industry",
       "profession": "Machine Learning Engineer",
-      "interests": ["Agentic AI", "Voice AI", "Cloud"],
+      "interests": [
+        "Agentic AI",
+        "Voice AI",
+        "Cloud"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
@@ -801,15 +909,18 @@
       "role": "college_student",
       "course": "B.A.",
       "specialization": "Economics",
-      "interests": ["Quizzes", "Chess", "Psychology"],
+      "interests": [
+        "Quizzes",
+        "Chess",
+        "Psychology"
+      ],
       "registered_item_ids": [],
       "attending_days": [],
       "is_person_with_disability": false
     },
     "workshop_grades": {
       "9e30aed1-da29-43c5-af82-788440bceb0f": 3,
-      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2,
-      "b84b7de5-9a86-44f6-8958-942fbd4f4f3b": 2
+      "abb054b5-2ae9-462e-a2dd-da8199d638a6": 2
     },
     "event_grades": {
       "fc7be558-b6da-4ee6-9b26-cebe3ea78c9f": 3,
@@ -841,10 +952,10 @@
       "df1ec904-2aa8-4e94-ab14-83a402ee5025": 2
     },
     "event_grades": {
-      "315b8a87-0e86-4ae2-9d50-1d2dd54981c9": 3,
       "ad706a8a-37cf-4b90-82b8-ad1eed6f4c72": 3,
       "0b54075e-f77a-4566-a21c-3c0dbab858bc": 2,
-      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2
+      "8cc68a4e-2293-46fb-b31a-aa419ccea4b9": 2,
+      "86c3f513-36ef-4278-a1a5-6fea8e904ce7": 3
     },
     "ioh_grades": {
       "ioh-332e9463-9211-5b8c-aaf2-37cbb44b71f8": 3,

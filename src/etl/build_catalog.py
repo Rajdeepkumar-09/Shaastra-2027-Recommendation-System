@@ -299,6 +299,9 @@ def _build_lab_item(row: pd.Series, venue_norm: VenueNormalizer) -> CatalogItem:
     description = _clean_str(row.get("description"))
     building = _clean_str(row.get("building"))
     floor = _clean_str(row.get("floor"))
+    if floor:
+        floor = floor.replace("Ground Foor", "Ground Floor").replace("ground foor", "ground floor")
+        floor = floor.replace("Furth Floor", "Fourth Floor").replace("furth floor", "fourth floor")
     room = _clean_str(row.get("room"))
 
     venue_parts = [p for p in (building, f"Floor {floor}" if floor else "", f"Room {room}" if room else "") if p]
@@ -412,14 +415,19 @@ def build_unified_catalog(
     master_path = input_dir / "MasterEvents.csv"
     if master_path.exists():
         master_df = pd.read_csv(master_path, dtype=str, keep_default_na=False)
+        skipped_shows = 0
         for _, row in master_df.iterrows():
             cat_raw = _clean_str(row.get("eventCategory")).upper()
             if cat_raw == EventCategory.WORKSHOPS.value:
                 items.append(_build_workshop_item(row, venue_norm))
             elif cat_raw == EventCategory.EVENTS.value:
                 items.append(_build_event_item(row, venue_norm))
+            elif cat_raw == "SHOWS":
+                skipped_shows += 1
             else:
                 raise ValueError(f"Unknown eventCategory {cat_raw!r} for eventID={row.get('eventID')}")
+        if skipped_shows:
+            print(f"Skipped {skipped_shows} SHOWS rows (not part of workshops/events catalog).")
 
     labs_path = input_dir / "labs.csv"
     if labs_path.exists():
